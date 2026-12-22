@@ -16,6 +16,7 @@ import {
 import type { ToolTab, UiLang } from '../types';
 
 interface Props {
+  activeTool?: ToolTab;
   lang: UiLang;
   dark: boolean;
   toggleDark: () => void;
@@ -25,13 +26,15 @@ interface Props {
   visit: (section: 'home' | 'editor' | 'tour' | 'badminton') => void;
 }
 
-export function Sidebar({ lang, dark, toggleDark, toggleLang, openTool, about, visit }: Props) {
+export function Sidebar({ activeTool, lang, dark, toggleDark, toggleLang, openTool, about, visit }: Props) {
   const hi = lang === 'hi';
   const [mini, setMini] = useState(false);
   const [area, setArea] = useState('home');
   useEffect(() => {
-    const tour = document.querySelector('.tour')!;
-    const game = document.querySelector('.badminton')!;
+    if (activeTool) return;
+    const tour = document.querySelector('.tour');
+    const game = document.querySelector('.badminton');
+    if (!tour || !game) return;
     const sync = () => {
       const line = innerHeight * 0.45;
       setArea(
@@ -45,7 +48,7 @@ export function Sidebar({ lang, dark, toggleDark, toggleLang, openTool, about, v
     sync();
     window.addEventListener('scroll', sync, { passive: true });
     return () => window.removeEventListener('scroll', sync);
-  }, []);
+  }, [activeTool]);
   const links = [
     ['home', Home, hi ? 'होम' : 'Home', () => visit('home'), '#0eb4a2'],
     ['detector', ScanText, hi ? 'AI डिटेक्टर' : 'AI Detector', () => openTool('detector'), '#7860f1'],
@@ -79,7 +82,7 @@ export function Sidebar({ lang, dark, toggleDark, toggleLang, openTool, about, v
             {(i === 0 || i === 4) && (
               <small>{i === 0 ? (hi ? 'वर्कस्पेस' : 'Workspace') : hi ? 'और देखें' : 'Explore'}</small>
             )}
-            <button title={label} aria-current={area === key ? 'page' : undefined} onClick={action}>
+            <button title={label} aria-current={(activeTool ?? area) === key ? 'page' : undefined} onClick={action}>
               <i style={{ backgroundColor: color }}>
                 <Icon size={17} />
               </i>

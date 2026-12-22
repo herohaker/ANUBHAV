@@ -143,6 +143,10 @@ export default function App() {
   const toggleLang=()=>setLang(prev=>prev==='en'?'hi':'en');
   function visit(section:'home'|'tour'|'badminton'|'editor'){
     const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+    if (view !== 'landing') {
+      // Mount the landing sections before focusing or scrolling to one.
+      flushSync(() => setView('landing'));
+    }
     if(section==='home'){window.scrollTo({top:0,behavior});return}
     if(section==='editor'){
       document.querySelector<HTMLTextAreaElement>('.ink-editor textarea')?.focus({preventScroll:true});
@@ -153,9 +157,10 @@ export default function App() {
   }
 
   return (
-    <div data-home={view === 'landing'} className="min-h-screen flex flex-col text-[#141518] dark:text-[#f4f4f5]">
-      {view === 'landing' && (
+    <div data-sidebar={view !== 'about'} data-home={view === 'landing'} className="min-h-screen flex flex-col text-[#141518] dark:text-[#f4f4f5]">
+      {view !== 'about' && (
         <Sidebar
+          activeTool={view === 'tool' ? activeTab : undefined}
           lang={lang}
           dark={isDark}
           toggleLang={toggleLang}
