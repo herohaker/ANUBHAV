@@ -29,6 +29,11 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
         Math.min(1, (innerHeight * 0.08 - rect.top) / (rect.height - root.firstElementChild!.clientHeight)),
       );
       const active = progress < 0.34 ? 0 : progress < 0.81 ? 1 : 2;
+      root.style.setProperty(
+        '--campus',
+        String(reduced.matches ? Number(active === 0) : Math.max(0, Math.min(1, (0.29 - progress) / 0.14))),
+      );
+      root.style.setProperty('--tour-progress', String(progress));
       setStep(active);
       scene?.draw(reduced.matches ? stops[active] : progress);
     };
@@ -71,7 +76,7 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
         root.getBoundingClientRect().top -
         innerHeight * 0.08 +
         stops[index] * (root.clientHeight - root.firstElementChild!.clientHeight),
-      behavior: 'instant',
+      behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
     });
   }
   function action(name?: string) {
@@ -86,26 +91,29 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
   return (
     <section ref={section} className="tour" aria-label={hi ? 'स्कूल की सैर' : 'School tour'}>
       <div>
-        <h2>{hi ? 'मिलिए डिज़ाइनर से' : 'Meet the maker'}</h2>
-        {fallback ? (
-          <img src={'/stop-' + step + '.png'} alt={labels[step]} />
-        ) : (
-          <canvas
-            ref={canvas}
-            onClick={(e) => {
-              if (step !== 2) return;
-              const r = e.currentTarget.getBoundingClientRect();
-              action(
-                sceneRef.current?.pick(
-                  ((e.clientX - r.left) * 2) / r.width - 1,
-                  1 - ((e.clientY - r.top) * 2) / r.height,
-                ),
-              );
-            }}
-            aria-label={labels[step]}
-            role="img"
-          />
-        )}
+        <h2>{hi ? 'मेरे स्कूल की सैर' : 'A walk through my school'}</h2>
+        <div className="campus-stage">
+          <img className="campus-cover" loading="lazy" src="/campus.webp" alt="" />
+          {fallback ? (
+            <img src={'/stop-' + step + '.png'} alt={labels[step]} />
+          ) : (
+            <canvas
+              ref={canvas}
+              onClick={(e) => {
+                if (step !== 2) return;
+                const r = e.currentTarget.getBoundingClientRect();
+                action(
+                  sceneRef.current?.pick(
+                    ((e.clientX - r.left) * 2) / r.width - 1,
+                    1 - ((e.clientY - r.top) * 2) / r.height,
+                  ),
+                );
+              }}
+              aria-label={labels[step]}
+              role="img"
+            />
+          )}
+        </div>
         <nav>
           {labels.map((label, i) => (
             <button key={label} aria-pressed={step === i} onClick={() => jump(i)}>
@@ -123,7 +131,8 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
         <dialog ref={dialog}>
           <img src="/anubhav.png" alt="Anubhav Pandey" loading="lazy" />
           <h3>Anubhav Pandey</h3>
-          <b>Designer &amp; Maker</b>
+          <b>{hi ? 'कक्षा 8 · बैडमिंटन खिलाड़ी' : 'Class 8th · Badminton Player'}</b>
+          <strong>Designer &amp; Maker</strong>
           <p>
             {hi
               ? 'मैं केंद्रीय विद्यालय में कक्षा 8 में पढ़ता हूँ। मैंने यह ऐप बनाया है। मुझे बैडमिंटन खेलना भी पसंद है।'
@@ -135,10 +144,12 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
         </dialog>
         <strong>
           {step === 2
-            ? 'Anubhav Pandey · Designer & Maker'
+            ? hi
+              ? 'नोटबुक में मेरा परिचय पढ़ें।'
+              : 'Open the notebook to meet the designer.'
             : hi
               ? 'स्क्रॉल करें या ऊपर कोई जगह चुनें ↓'
-              : 'Scroll to explore or choose a stop ↑'}
+              : 'Scroll to explore or choose a stop above'}
         </strong>
       </div>
     </section>

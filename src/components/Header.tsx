@@ -58,7 +58,6 @@ export function Header({
     return (
       <header className="ink-nav">
         <button onClick={onGoHome} className="ink-brand">
-          <BrandMark />
           अनुभव
         </button>
         <nav>

@@ -100,6 +100,36 @@ export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
     box('#ffefca', x - 0.62, 1.044, z, 0.46, 0.03, 0.58);
   }
   desk(0, -13);
+  // Hinges sit on the jambs so the doors swing into the classroom.
+  const doors = [-1, 1].map((side) => {
+    const hinge = new T.Group();
+    hinge.position.set(side * 1.14, 0, -6);
+    scene.add(hinge);
+    function slab(color: string, x: number, y: number, z: number, w: number, h: number, d: number) {
+      const mesh = new T.Mesh(new T.BoxGeometry(w, h, d), new T.MeshLambertMaterial({ color }));
+      mesh.position.set(-side * x, y, z);
+      hinge.add(mesh);
+    }
+    slab('#206278', 0.57, 1.62, 0, 1.14, 3.24, 0.09);
+    slab('#174a60', 0.57, 0.78, 0.06, 0.88, 1.18, 0.05);
+    for (const x of [0.35, 0.79]) for (const y of [1.95, 2.65]) slab('#95d7e4', x, y, 0.06, 0.39, 0.64, 0.05);
+    slab('#ffb753', 1, 1.49, 0.12, 0.08, 0.32, 0.12);
+    return { hinge, side };
+  });
+  for (const side of [-1, 1]) {
+    for (const z of [-7.6, -11, -14.4]) {
+      box('#fffce8', side * 2.35, 4.23, z, 2.6, 0.12, 0.25);
+      box('#357175', side * 4.73, 2.55, z, 0.12, 2.16, 0.075);
+    }
+    for (const x of [1.52, 2, 2.48]) {
+      box('#e6effa', side * x, 2.7, -15.59, 0.33, 0.52, 0.025);
+      box(side < 0 ? '#efb475' : '#6b94c7', side * x, 2.84, -15.56, 0.24, 0.085, 0.02);
+    }
+    for (const z of [-8, -10.4, -12.8, -15.2]) {
+      box('#984b31', side * 2.5, 0.94, z - 1, 1.52, 0.45, 0.09);
+      for (const dx of [-0.62, 0.62]) box(navy, side * 2.5 + dx, 0.67, z - 1, 0.07, 0.7, 0.07);
+    }
+  }
   const animate = seatStudent(scene);
   const book = new T.Mesh(
     new T.BoxGeometry(0.54, 0.06, 0.69),
@@ -157,6 +187,8 @@ export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
       b = stops[i];
     const f = (t - a[0]) / (b[0] - a[0] || 1);
     const mix = (j: number) => T.MathUtils.lerp(a[j], b[j], f);
+    for (const { hinge, side } of doors)
+      hinge.rotation.y = -side * T.MathUtils.smoothstep(t, 0.53, 0.71) * Math.PI * 0.49;
     camera.position.set(0, mix(2), mix(1));
     camera.lookAt(0, mix(3), mix(1) - Math.max(3, 10 - 22 * t));
     renderer.render(scene, camera);

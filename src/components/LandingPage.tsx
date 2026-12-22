@@ -1,10 +1,10 @@
 import { SchoolTour } from './SchoolTour';
 import { Badminton } from './Badminton';
-import { useState } from 'react';
-import { ArrowRight, ArrowUpRight, FileText, X } from 'lucide-react';
+import { useRef, useEffect, useState } from 'react';
+import { ArrowRight, ArrowUpRight, FileText, X, Plus, Check, Clipboard, Sparkles } from 'lucide-react';
 import { SAMPLE_TEXTS } from '../i18n';
 import type { ToolTab, UiLang } from '../types';
-import { HeroScene3D } from './HeroScene3D';
+
 import './landing.css';
 
 interface LandingPageProps {
@@ -23,53 +23,170 @@ export function LandingPage({ lang, onOpenTool, onQuickAnalyze }: LandingPagePro
   ] as const;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const open = (tool: ToolTab) => (words ? onQuickAnalyze(text.trim(), tool) : onOpenTool(tool));
+  const [sending, setSending] = useState(false);
+  const [menu, setMenu] = useState(false);
+  const [error, setError] = useState('');
+  const editor = useRef<HTMLTextAreaElement>(null);
+  const file = useRef<HTMLInputElement>(null);
+  const timer = useRef<number | undefined>(undefined);
+  useEffect(() => () => window.clearTimeout(timer.current), []);
+  function submit() {
+    if (sending) return;
+    setMenu(false);
+    if (!words) {
+      editor.current?.focus();
+      return;
+    }
+    if (words > 3000) {
+      setError(hi ? 'अधिकतम 3,000 शब्द।' : 'Please shorten your text to 3,000 words.');
+      return;
+    }
+    setSending(true);
+    timer.current = window.setTimeout(
+      () => open('detector'),
+      matchMedia('(prefers-reduced-motion: reduce)').matches ? 0 : 760,
+    );
+  }
+  async function insert(source?: File) {
+    setMenu(false);
+    if (source && (!/\.txt$/i.test(source.name) || source.size > 500000)) {
+      setError(hi ? '500 KB तक की .txt फ़ाइल चुनें।' : 'Choose a .txt file up to 500 KB.');
+      return;
+    }
+    try {
+      const value = source ? await source.text() : await navigator.clipboard.readText();
+      setText((prev) => [prev, value.trim()].filter(Boolean).join('\n'));
+      setError('');
+    } catch {
+      setError(hi ? 'टेक्स्ट सीधे पेस्ट करें।' : 'Paste directly into the editor.');
+    }
+    editor.current?.focus();
+  }
   const placeholder = hi ? 'अपना टेक्स्ट यहाँ पेस्ट करें…' : 'Paste your text here…';
 
   return (
     <div className="ink" lang={lang}>
       <section className="ink-hero">
         <h1>
-          {hi ? 'आपके शब्द।' : 'Your words.'}
-          <br />
-          <em>{hi ? 'आपकी आवाज़।' : 'Your voice.'}</em>
+          {hi ? 'अपने अंदाज़ में' : 'Write like '}
+          <em>{hi ? ' लिखें।' : 'yourself.'}</em>
         </h1>
         <p>
           {hi
-            ? 'AI के संकेत जाँचें और अपनी शैली में लिखें। हिंदी और अंग्रेज़ी में।'
-            : 'Detect AI, humanize drafts, and rephrase your writing in English and Hindi.'}
+            ? 'हिंदी या अंग्रेज़ी में AI के संकेत जाँचें और अपने शब्दों में दोबारा लिखें।'
+            : 'Check for AI patterns or rewrite your draft in English or Hindi.'}
         </p>
-        <HeroScene3D lang={lang} />
-        <div className="ink-editor">
+        <div
+          className="ink-editor"
+          data-sending={sending}
+          onKeyDown={(e) => {
+            if (e.key === 'Escape') setMenu(false);
+          }}
+          onBlur={(e) => {
+            if (!e.currentTarget.contains(e.relatedTarget)) setMenu(false);
+          }}
+        >
           <textarea
+            ref={editor}
+            readOnly={sending}
+            onFocus={() => setMenu(false)}
             aria-label={placeholder}
             placeholder={placeholder}
             value={text}
-            onChange={(e) => setText(e.target.value)}
+            onChange={(e) => {
+              setText(e.target.value);
+              setError('');
+            }}
             onKeyDown={(e) => {
-              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) open('detector');
+              if (e.key === 'Enter' && (e.ctrlKey || e.metaKey)) {
+                e.preventDefault();
+                submit();
+              }
             }}
           />
-          <div>
-            {words ? (
-              <button onClick={() => setText('')}>
-                <X size={15} />
-                {words.toLocaleString()} / 3,000
+          {sending && (
+            <span className="paper-flight" aria-hidden="true">
+              <FileText />
+              <FileText />
+              <FileText />
+              <Check />
+            </span>
+          )}
+          <input
+            type="file"
+            hidden
+            ref={file}
+            accept=".txt,text/plain"
+            onChange={(e) => {
+              const selected = e.target.files?.[0];
+              if (selected) void insert(selected);
+              e.target.value = '';
+            }}
+          />
+          {menu && (
+            <aside className="insert">
+              <button onClick={() => void insert()}>
+                <Clipboard size={17} />
+                {hi ? 'पेस्ट करें' : 'Paste'}
               </button>
-            ) : (
-              <button onClick={() => setText(SAMPLE_TEXTS[lang].detector)}>
-                <FileText size={16} />
-                {hi ? 'उदाहरण देखें' : 'Try sample'}
+              <button
+                onClick={() => {
+                  file.current?.click();
+                  setMenu(false);
+                }}
+              >
+                <FileText size={17} />
+                {hi ? 'फ़ाइल खोलें (.txt)' : 'Open .txt file'}
+              </button>
+              <button
+                onClick={() => {
+                  setText((prev) => [prev, SAMPLE_TEXTS[lang].detector].filter(Boolean).join('\n'));
+                  setError('');
+                  setMenu(false);
+                }}
+              >
+                <Sparkles size={17} />
+                {hi ? 'उदाहरण जोड़ें' : 'Try sample'}
+              </button>
+            </aside>
+          )}
+          <div>
+            <button
+              className="add-text"
+              aria-label={hi ? 'टेक्स्ट जोड़ें' : 'Add text'}
+              aria-expanded={menu}
+              disabled={sending}
+              onClick={() => setMenu(!menu)}
+            >
+              <Plus size={19} />
+            </button>
+            <span>
+              {words ? words.toLocaleString() + ' / 3,000' : hi ? 'हिंदी · English' : 'EN · हिंदी'}
+              {!words && <small> · 3,000 {hi ? 'शब्द' : 'words'}</small>}
+            </span>
+            {words > 0 && (
+              <button
+                aria-label={hi ? 'हटाएँ' : 'Clear'}
+                disabled={sending}
+                onClick={() => {
+                  setText('');
+                  setError('');
+                }}
+              >
+                <X size={16} />
               </button>
             )}
-            <button className="ink-action" onClick={() => open('detector')}>
-              {hi ? 'AI जाँचें' : 'Analyze text'} <ArrowRight size={18} />
+            <button className="ink-action" disabled={sending} onClick={submit}>
+              {sending ? (hi ? 'खुल रहा है…' : 'Opening…') : hi ? 'AI जाँचें' : 'Detect AI'}{' '}
+              {sending ? <Check size={17} /> : <ArrowRight size={17} />}
             </button>
           </div>
         </div>
+        {error && <span role="alert">{error}</span>}
       </section>
       <div className="ink-tools">
         {tools.map(([key, title, description], i) => (
-          <button key={key} onClick={() => open(key)}>
+          <button disabled={sending} key={key} onClick={() => open(key)}>
             <span className="ink-icon" style={{ backgroundPosition: 50 * i + '% center' }} />
             <span>
               <strong>{title}</strong>
