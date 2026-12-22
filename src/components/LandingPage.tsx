@@ -8,13 +8,14 @@ import type { ToolTab, UiLang } from '../types';
 import './landing.css';
 
 interface LandingPageProps {
+  text: string;
+  setText: React.Dispatch<React.SetStateAction<string>>;
   lang: UiLang;
   onOpenTool: (tab: ToolTab) => void;
   onQuickAnalyze: (text: string, target: ToolTab) => void;
 }
 
-export function LandingPage({ lang, onOpenTool, onQuickAnalyze }: LandingPageProps) {
-  const [text, setText] = useState('');
+export function LandingPage({ text, setText, lang, onOpenTool, onQuickAnalyze }: LandingPageProps) {
   const hi = lang === 'hi';
   const tools = [
     ['detector', hi ? 'AI डिटेक्टर' : 'AI Detector', hi ? 'लेखन के पैटर्न जाँचें' : 'Check for AI patterns'],
@@ -184,6 +185,22 @@ export function LandingPage({ lang, onOpenTool, onQuickAnalyze }: LandingPagePro
         </div>
         {error && <span role="alert">{error}</span>}
       </section>
+      <div className="tool-heading">
+        <h2>{hi ? 'लेखन के टूल' : 'Writing tools'}</h2>
+        <button
+          onClick={() =>
+            document
+              .querySelector('.badminton')
+              ?.scrollIntoView({
+                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+                block: 'center',
+              })
+          }
+        >
+          {hi ? 'बैडमिंटन खेलें' : 'Play badminton'}
+          <ArrowUpRight size={16} />
+        </button>
+      </div>
       <div className="ink-tools">
         {tools.map(([key, title, description], i) => (
           <button disabled={sending} key={key} onClick={() => open(key)}>

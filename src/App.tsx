@@ -2,6 +2,7 @@ import { useEffect, useState } from 'react';
 import { flushSync } from 'react-dom';
 import { AboutPage } from './components/AboutPage';
 import { DetectorWorkspace } from './components/DetectorWorkspace';
+import { Sidebar } from './components/Sidebar';
 import { Header } from './components/Header';
 import { LandingPage } from './components/LandingPage';
 import { RewriteWorkspace } from './components/RewriteWorkspace';
@@ -27,6 +28,7 @@ export default function App() {
   });
 
   // Shared texts & results so switching tabs preserves work smoothly
+  const [draft,setDraft]=useState('');
   const [detectorText, setDetectorText] = useState('');
   const [detectionResult, setDetectionResult] = useState<DetectionResult | null>(null);
   const [autoRunDetector, setAutoRunDetector] = useState(false);
@@ -138,8 +140,22 @@ export default function App() {
     }
   };
 
+  const toggleLang=()=>setLang(prev=>prev==='en'?'hi':'en');
+  function visit(section:'home'|'tour'|'badminton'|'editor'){
+    if(view!=='landing')flushSync(()=>setView('landing'));
+    const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
+    if(section==='home'){window.scrollTo({top:0,behavior});return}
+    if(section==='editor'){
+      document.querySelector<HTMLTextAreaElement>('.ink-editor textarea')?.focus({preventScroll:true});
+      window.scrollTo({top:0,behavior});
+      return;
+    }
+    document.querySelector('.'+section)?.scrollIntoView({behavior,block:section==='tour'?'start':'center'});
+  }
+
   return (
     <div data-home={view === 'landing'} className="min-h-screen flex flex-col text-[#141518] dark:text-[#f4f4f5]">
+      <Sidebar lang={lang} view={view} tab={activeTab} dark={isDark} toggleLang={toggleLang} toggleDark={handleToggleDark} openTool={openTool} about={openAbout} visit={visit}/>
       <Header
         activeTab={activeTab}
         isLanding={view === 'landing'}
@@ -148,14 +164,14 @@ export default function App() {
         onOpenAbout={openAbout}
         onSelectTab={openTool}
         lang={lang}
-        onToggleLang={() => setLang((prev) => (prev === 'en' ? 'hi' : 'en'))}
+        onToggleLang={toggleLang}
         isDark={isDark}
         onToggleDark={handleToggleDark}
       />
 
       <main className="flex-1 w-full">
         {view === 'landing' ? (
-          <LandingPage
+          <LandingPage text={draft} setText={setDraft}
             lang={lang}
             onOpenTool={openTool}
             onQuickAnalyze={handleQuickAnalyze}
