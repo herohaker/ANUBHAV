@@ -1,7 +1,19 @@
 import { SchoolTour } from './SchoolTour';
 import { Badminton } from './Badminton';
 import { useRef, useEffect, useState } from 'react';
-import { ArrowRight, ArrowUpRight, FileText, X, Plus, Check, Clipboard, Sparkles } from 'lucide-react';
+import {
+  CircleArrowUp,
+  ArrowUpRight,
+  FileText,
+  X,
+  Grip,
+  Feather,
+  ScanText,
+  RefreshCw,
+  Check,
+  Clipboard,
+  Sparkles,
+} from 'lucide-react';
 import { SAMPLE_TEXTS } from '../i18n';
 import type { ToolTab, UiLang } from '../types';
 
@@ -18,9 +30,30 @@ interface LandingPageProps {
 export function LandingPage({ text, setText, lang, onOpenTool, onQuickAnalyze }: LandingPageProps) {
   const hi = lang === 'hi';
   const tools = [
-    ['detector', hi ? 'AI डिटेक्टर' : 'AI Detector', hi ? 'लेखन के पैटर्न जाँचें' : 'Check for AI patterns'],
-    ['humanizer', hi ? 'ह्यूमनाइज़र' : 'Humanizer', hi ? 'भाषा सहज बनाएँ' : 'Make text sound natural'],
-    ['paraphraser', hi ? 'पैराफ्रेज़र' : 'Paraphraser', hi ? 'वही बात नए शब्दों में' : 'Rephrase your ideas'],
+    {
+      key: 'detector',
+      Icon: ScanText,
+      title: hi ? 'AI डिटेक्टर' : 'AI Detector',
+      description: hi ? 'दोहराए गए पैटर्न देखें।' : 'Spot repeated patterns.',
+      before: hi ? 'हमने पढ़ा।' : 'We read.',
+      after: hi ? 'हमने लिखा।' : 'We wrote.',
+    },
+    {
+      key: 'humanizer',
+      Icon: Feather,
+      title: hi ? 'ह्यूमनाइज़र' : 'Humanizer',
+      description: hi ? 'भाषा सहज बनाएँ।' : 'Make text sound natural.',
+      before: hi ? 'कृपया सूचित करें।' : 'Kindly inform me.',
+      after: hi ? 'मुझे बताइए।' : 'Let me know.',
+    },
+    {
+      key: 'paraphraser',
+      Icon: RefreshCw,
+      title: hi ? 'पैराफ्रेज़र' : 'Paraphraser',
+      description: hi ? 'वही बात नए शब्दों में।' : 'Say it another way.',
+      before: hi ? 'उसने जीत हासिल की।' : 'She won the match.',
+      after: hi ? 'वह मैच जीत गई।' : 'She took the win.',
+    },
   ] as const;
   const words = text.trim() ? text.trim().split(/\s+/).length : 0;
   const open = (tool: ToolTab) => (words ? onQuickAnalyze(text.trim(), tool) : onOpenTool(tool));
@@ -159,7 +192,7 @@ export function LandingPage({ text, setText, lang, onOpenTool, onQuickAnalyze }:
               disabled={sending}
               onClick={() => setMenu(!menu)}
             >
-              <Plus size={19} />
+              <Grip size={20} />
             </button>
             <span>
               {words ? words.toLocaleString() + ' / 3,000' : hi ? 'हिंदी · English' : 'EN · हिंदी'}
@@ -179,7 +212,9 @@ export function LandingPage({ text, setText, lang, onOpenTool, onQuickAnalyze }:
             )}
             <button className="ink-action" disabled={sending} onClick={submit}>
               {sending ? (hi ? 'खुल रहा है…' : 'Opening…') : hi ? 'AI जाँचें' : 'Detect AI'}{' '}
-              {sending ? <Check size={17} /> : <ArrowRight size={17} />}
+              <span className="submit-icon">
+                {sending ? <Check size={18} /> : <CircleArrowUp size={18} />}
+              </span>
             </button>
           </div>
         </div>
@@ -189,12 +224,10 @@ export function LandingPage({ text, setText, lang, onOpenTool, onQuickAnalyze }:
         <h2>{hi ? 'लेखन के टूल' : 'Writing tools'}</h2>
         <button
           onClick={() =>
-            document
-              .querySelector('.badminton')
-              ?.scrollIntoView({
-                behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
-                block: 'center',
-              })
+            document.querySelector('.badminton')?.scrollIntoView({
+              behavior: matchMedia('(prefers-reduced-motion: reduce)').matches ? 'instant' : 'smooth',
+              block: 'center',
+            })
           }
         >
           {hi ? 'बैडमिंटन खेलें' : 'Play badminton'}
@@ -202,16 +235,28 @@ export function LandingPage({ text, setText, lang, onOpenTool, onQuickAnalyze }:
         </button>
       </div>
       <div className="ink-tools">
-        {tools.map(([key, title, description], i) => (
-          <button disabled={sending} key={key} onClick={() => open(key)}>
-            <span className="ink-icon" style={{ backgroundPosition: 50 * i + '% center' }} />
-            <span>
-              <strong>{title}</strong>
-              {description}
-            </span>
-            <ArrowUpRight size={19} />
-          </button>
-        ))}
+        {tools.map(({ key, title, description, Icon, before, after }) => {
+          return (
+            <button disabled={sending} key={key} onClick={() => open(key)} data-tool={key}>
+              <span className="tool-label">
+                <Icon size={20} />
+                <strong>{title}</strong>
+                <ArrowUpRight size={18} />
+              </span>
+              <span>{description}</span>
+              <span className="tool-preview" aria-hidden="true">
+                <span>
+                  <small>{key === 'detector' ? (hi ? 'वाक्य 1' : 'Line 1') : hi ? 'पहले' : 'Before'}</small>
+                  {before}
+                </span>
+                <span>
+                  <small>{key === 'detector' ? (hi ? 'वाक्य 2' : 'Line 2') : hi ? 'बाद में' : 'After'}</small>
+                  {after}
+                </span>
+              </span>
+            </button>
+          );
+        })}
       </div>
       <SchoolTour lang={lang} />
       <Badminton lang={lang} />
