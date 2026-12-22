@@ -3,29 +3,66 @@ import { Pause, Play, Trophy, Heart, RotateCcw } from 'lucide-react';
 import type { UiLang } from '../types';
 
 function Player({ opponent = false }: { opponent?: boolean }) {
+  const kit = opponent ? '#62d6ff' : '#ffe039';
   return (
     <g transform={opponent ? 'translate(718 306) scale(-1 1)' : 'translate(82 306)'}>
       <ellipse rx="61" ry="9" fill="#073e564a" />
-      <path d="M-8 -50L-34 -6M6 -50L34 -6" stroke="#ac633c" strokeWidth="16" strokeLinecap="round" />
-      <path d="M-46 -5h22M28 -5h21" stroke="white" strokeWidth="11" strokeLinecap="round" />
-      <path d="M-24 -67h47l4 30H3l-4-13-4 13h-25Z" fill="#1a2142" />
-      <path d="M-19 -118Q0 -126 21 -118L26 -65H-24Z" fill={opponent ? '#fa8874' : '#ffdf51'} />
-      <path d="M-22 -78h45v6h-46z" fill="#ffffffaa" />
-      <text
-        transform={opponent ? 'scale(-1 1)' : undefined}
-        y="-86"
-        textAnchor="middle"
-        fontSize="26"
-        fill="#161938"
-        fontWeight="900"
-      >
-        {opponent ? '7' : '8'}
-      </text>
-      <path d="M-18 -108l-20 34" stroke="#ac633c" strokeWidth="13" strokeLinecap="round" />
-      <circle cy="-143" r="27" fill="#bc734c" />
-      <path d="M-25 -133Q-43 -177 0 -175Q23 -177 30 -155L-9 -151Z" fill="#201932" />
-      <circle cx="16" cy="-143" r="3" fill="#1a1431" />
-      <path d="M10 -130q7 4 12 -2" fill="none" stroke="#53261f" strokeWidth="2" />
+      <g strokeLinecap="round" strokeLinejoin="round">
+        <path
+          d="M-12 -55L-25 -28L-42 -10M11 -56L34 -35L30 -10"
+          stroke="#b66b46"
+          strokeWidth="17"
+          fill="none"
+        />
+        <path d="M-34 -19L-42 -10M32 -22L30 -10" stroke="white" strokeWidth="16" />
+        {[-44, 29].map((x) => (
+          <g key={x} transform={'translate(' + x + ' -12)'}>
+            <path d="M-9 0H6L22 7V12H-10Z" fill="#152039" stroke="#fff" strokeWidth="2" />
+            <path d="M-6 5L5 7L12 4" stroke={kit} strokeWidth="3" fill="none" />
+          </g>
+        ))}
+        <path
+          d="M-22 -73H24L38 -46L15 -36L0 -51L-10 -36L-35 -46Z"
+          fill="#14233e"
+          stroke="#283e57"
+          strokeWidth="3"
+        />
+        <path d="M-19 -106L-44 -90L-53 -68" stroke="#bc7049" strokeWidth="14" fill="none" />
+        <path
+          d="M-20 -118L-35 -107L-25 -92L-21 -95L-26 -65L25 -63L28 -102L19 -117Q3 -124 -20 -118"
+          fill={kit}
+          stroke="#162145"
+          strokeWidth="3"
+        />
+        <path d="M-14 -119Q1 -92 16 -119M-20 -95L-16 -74L-24 -68M21 -95L18 -69L26 -66" fill="#172539" />
+        <text
+          transform={opponent ? 'scale(-1 1)' : undefined}
+          y="-74"
+          textAnchor="middle"
+          fontSize="31"
+          fill="#161938"
+          fontWeight="900"
+        >
+          {opponent ? '7' : '8'}
+        </text>
+        <path d="M-8 -134V-118Q1 -109 10 -119V-134" fill="#995033" />
+        <path
+          d="M-20 -156Q0 -184 27 -158L28 -144L32 -136L27 -135Q25 -112 1 -121Q-18 -127 -20 -156"
+          fill="#d78b59"
+          stroke="#703931"
+          strokeWidth="2"
+        />
+        <path
+          d="M-13 -132Q-31 -143 -25 -161L-30 -166L-19 -167Q-8 -187 19 -176L32 -178Q37 -158 9 -156L-6 -145L-6 -132Z"
+          fill="#171a32"
+        />
+        <path d="M-20 -162Q-6 -171 11 -169" stroke="#41425a" strokeWidth="4" />
+        <path d="M-22 -150Q1 -159 28 -158" stroke={kit} strokeWidth="6" fill="none" />
+        <circle cx="-7" cy="-139" r="6" fill="#cf8357" />
+        <path d="M11 -148L23 -146M13 -130Q18 -126 23 -131" fill="none" stroke="#44232a" strokeWidth="2.5" />
+        <ellipse cx="19" cy="-141" rx="3" ry="4" fill="#13243b" />
+        <circle cx="20" cy="-142" r="1" fill="white" />
+      </g>
       <g className={opponent ? 'rival' : 'player'}>
         <path
           d="M20 -108L42 -83L66 -106"
@@ -34,7 +71,9 @@ function Player({ opponent = false }: { opponent?: boolean }) {
           fill="none"
           strokeLinecap="round"
         />
+        <path d="M17 -111L29 -97" stroke={kit} strokeWidth="20" strokeLinecap="round" />
         <path d="M63 -102l30 -48" stroke="#19233c" strokeWidth="6" />
+        <circle cx="66" cy="-106" r="8" fill="#da8855" />
         <ellipse
           cx="102"
           cy="-161"
@@ -42,7 +81,7 @@ function Player({ opponent = false }: { opponent?: boolean }) {
           ry="30"
           transform="rotate(32 102 -161)"
           fill="url(#mesh)"
-          stroke="#eaff9d"
+          stroke={kit}
           strokeWidth="5"
         />
       </g>
@@ -60,7 +99,9 @@ export function Badminton({ lang }: { lang: UiLang }) {
   const [paused, setPaused] = useState(false);
   const [streak, setStreak] = useState(0);
   const shadow = useRef<SVGEllipseElement>(null);
-  const [smash, setSmash] = useState(false);
+  const [feedback, setFeedback] = useState<'early' | 'miss' | 'return' | 'smash' | null>(null);
+  const radius = fast ? 52 : 68;
+  const smash = feedback === 'smash';
   const [ready, setReady] = useState(false);
   const shuttle = useRef<SVGGElement>(null);
   const court = useRef<HTMLButtonElement>(null);
@@ -130,6 +171,16 @@ export function Badminton({ lang }: { lang: UiLang }) {
   function swing(rival: boolean) {
     if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
     court.current
+      ?.querySelector(rival ? '.far' : '.near')
+      ?.animate(
+        [
+          { transform: 'translate(0,0)' },
+          { transform: 'translate(' + (rival ? -10 : 10) + 'px,4px)' },
+          { transform: 'translate(0,0)' },
+        ],
+        { duration: 380, easing: 'ease-out' },
+      );
+    court.current
       ?.querySelector(rival ? '.rival' : '.player')
       ?.animate(
         [{ transform: 'rotate(-40deg)' }, { transform: 'rotate(30deg)' }, { transform: 'rotate(0deg)' }],
@@ -142,7 +193,12 @@ export function Badminton({ lang }: { lang: UiLang }) {
     // Cap long frame gaps so a slow device doesn't skip the entire hit window.
     r.start += Math.max(0, now - r.previous - 50);
     r.previous = now;
-    if (r.nextServe && now >= r.start) {
+    if (r.nextServe) {
+      if (now < r.start) {
+        r.frame = requestAnimationFrame(fly);
+        return;
+      }
+      setFeedback(null);
       r.nextServe = false;
       swing(true);
     }
@@ -154,7 +210,8 @@ export function Badminton({ lang }: { lang: UiLang }) {
     const height = r.out && r.perfect ? 150 : 310 + 80 * Math.cos(r.count * 2);
     // Air resistance slows the shuttle horizontally as it drops.
     const drag = r.perfect && r.out ? 0.12 : 0.23;
-    const x = fromX + dx * t * (1 + drag * (1 - t));
+    const x =
+      !r.out && t > 1 ? 185 - 95 * (1 - Math.exp(-3.5 * (t - 1))) : fromX + dx * t * (1 + drag * (1 - t));
     const y = fromY + (145 - fromY) * t - height * t * (1 - t);
     const angle =
       (Math.atan2(145 - fromY + height * (2 * t - 1), dx * (1 + drag * (1 - 2 * t))) * 180) / Math.PI;
@@ -165,21 +222,22 @@ export function Badminton({ lang }: { lang: UiLang }) {
       r.launchX = x;
       r.launchY = y;
     }
-    const canHit = !r.out && t >= (fast ? 0.865 : 0.81) && t <= 1.1;
+    const canHit = !r.out && Math.hypot(x - 185, y - 145) <= radius;
     if (canHit !== r.canHit) {
       r.canHit = canHit;
       setReady(canHit);
     }
     if (r.out && t >= 1) {
       swing(true);
-      setSmash(false);
+      setFeedback(null);
       r.out = false;
       r.start = now;
-    } else if (!r.out && t > 1.18) {
+    } else if (!r.out && y >= 300) {
+      setFeedback('miss');
       setLives(--r.remaining);
       setStreak((r.streak = 0));
       if (r.remaining > 0) {
-        r.start = now + 440;
+        r.start = now + 760;
         r.lastSwing = -1000;
         r.nextServe = true;
         r.frame = requestAnimationFrame(fly);
@@ -203,7 +261,7 @@ export function Badminton({ lang }: { lang: UiLang }) {
       r.perfect = false;
       r.canHit = false;
       setReady(false);
-      setSmash(false);
+      setFeedback(null);
       setStreak((r.streak = 0));
       r.active = true;
       r.start = performance.now();
@@ -217,14 +275,17 @@ export function Badminton({ lang }: { lang: UiLang }) {
       swing(true);
       r.frame = requestAnimationFrame(fly);
     } else {
-      if (r.out || performance.now() - r.lastSwing < 225) return;
+      if (r.out || r.nextServe || (!r.canHit && performance.now() - r.lastSwing < 225)) return;
       r.lastSwing = performance.now();
       swing(false);
-      if (!r.canHit) return;
+      if (!r.canHit) {
+        setFeedback(r.t < 1 ? 'early' : 'miss');
+        return;
+      }
       r.canHit = false;
       setReady(false);
       r.perfect = Math.abs(r.t - 1) < 0.055;
-      setSmash(r.perfect);
+      setFeedback(r.perfect ? 'smash' : 'return');
       r.out = true;
       r.start = performance.now();
       setScore(++r.count);
@@ -249,8 +310,8 @@ export function Badminton({ lang }: { lang: UiLang }) {
       </div>
       <p>
         {hi
-          ? 'हरा संकेत मिलते ही टैप करें या स्पेस दबाएँ।'
-          : 'Tap the court or press Space when the marker turns green.'}
+          ? 'आप बाईं ओर पीली जर्सी में अनुभव हैं। रिंग हरी होते ही कोर्ट पर टैप करें या स्पेस दबाएँ।'
+          : 'You play as Anubhav in yellow on the left. Tap the court or press Space when your ring turns green.'}
       </p>
       <div className="difficulty">
         <button disabled={state === 'playing'} aria-pressed={!fast} onClick={() => setFast(false)}>
@@ -294,6 +355,11 @@ export function Badminton({ lang }: { lang: UiLang }) {
           </button>
         </div>
         <button
+          aria-label={
+            hi
+              ? 'आप बाईं तरफ़ हैं। खेलने या शॉट मारने के लिए टैप करें।'
+              : 'You are on the left. Tap or press Space to play or hit.'
+          }
           data-paused={paused}
           data-playing={state === 'playing'}
           data-ready={ready}
@@ -301,10 +367,10 @@ export function Badminton({ lang }: { lang: UiLang }) {
           ref={court}
           className="court"
           onClick={(e) => {
-            if (e.detail === 0) hit();
+            if (e.detail === 0 || state !== 'playing' || paused) hit();
           }}
           onPointerDown={(e) => {
-            if (e.isPrimary && e.button === 0) hit();
+            if (state === 'playing' && !paused && e.isPrimary && e.button === 0) hit();
           }}
           onKeyDown={(e) => {
             if (e.key === ' ' || e.key === 'Enter') {
@@ -336,10 +402,11 @@ export function Badminton({ lang }: { lang: UiLang }) {
             <circle
               cx="185"
               cy="145"
-              r="49"
-              stroke={ready ? '#aeff89' : '#ffffff55'}
+              r={radius}
+              strokeDasharray={ready ? undefined : '9 7'}
+              stroke={ready ? '#aeff89' : '#ffffffcf'}
               strokeWidth="6"
-              fill={ready ? '#79f98688' : 'none'}
+              fill={ready ? '#40ff9899' : '#12203140'}
             />
             <g className="near">
               <Player />
@@ -355,10 +422,18 @@ export function Badminton({ lang }: { lang: UiLang }) {
                 opacity=".55"
                 strokeLinecap="round"
               />
-              <path d="M0 0L-26 -11V11Z" fill="white" />
-              <circle r="7" fill="#e9ff58" />
+              <path
+                d="M0 0L-31 -14Q-37 -8 -32 0Q-37 8 -31 14Z"
+                fill="white"
+                stroke="#203452"
+                strokeWidth="2"
+              />
+              <path d="M-32 0H0M-18 -8V8" stroke="#90a8bb" strokeWidth="2" />
+              <circle r="8" fill="#e9ff58" stroke="#152236" strokeWidth="2" />
             </g>
           </svg>
+          <span className="side-tag you">{hi ? 'आप' : 'YOU'} · 8</span>
+          <span className="side-tag cpu">{hi ? 'कंप्यूटर' : 'CPU'} · 7</span>
           <span className="serve" aria-live="polite">
             {paused
               ? hi
@@ -372,17 +447,29 @@ export function Badminton({ lang }: { lang: UiLang }) {
                   ? hi
                     ? 'फिर खेलें'
                     : 'Play again'
-                  : smash
+                  : ready
                     ? hi
-                      ? 'स्मैश!'
-                      : 'Smash!'
-                    : ready
+                      ? 'मारें!'
+                      : 'Hit!'
+                    : smash
                       ? hi
-                        ? 'मारें!'
-                        : 'Hit!'
-                      : hi
-                        ? 'तैयार रहें'
-                        : 'Get ready'}
+                        ? 'स्मैश! +1'
+                        : 'Smash! +1'
+                      : feedback === 'return'
+                        ? hi
+                          ? 'बढ़िया! +1'
+                          : 'Nice shot! +1'
+                        : feedback === 'miss'
+                          ? hi
+                            ? 'चूक गए'
+                            : 'Missed!'
+                          : feedback === 'early'
+                            ? hi
+                              ? 'थोड़ा रुकें'
+                              : 'Too early'
+                            : hi
+                              ? 'तैयार रहें'
+                              : 'Get ready'}
           </span>
         </button>
       </div>

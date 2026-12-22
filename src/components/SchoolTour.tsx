@@ -1,3 +1,4 @@
+import { CampusDrawing } from './CampusDrawing';
 import { useEffect, useRef, useState } from 'react';
 import type { UiLang } from '../types';
 
@@ -29,13 +30,9 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
         Math.min(1, (innerHeight * 0.08 - rect.top) / (rect.height - root.firstElementChild!.clientHeight)),
       );
       const active = progress < 0.34 ? 0 : progress < 0.81 ? 1 : 2;
-      root.style.setProperty(
-        '--campus',
-        String(reduced.matches ? Number(active === 0) : Math.max(0, Math.min(1, (0.29 - progress) / 0.14))),
-      );
       root.style.setProperty('--tour-progress', String(progress));
       setStep(active);
-      scene?.draw(reduced.matches ? stops[active] : progress);
+      scene?.draw(reduced.matches ? stops[active] : Math.min(1, progress / 0.96));
     };
     const refresh = () => {
       if (!disposed && !frame) frame = requestAnimationFrame(update);
@@ -48,7 +45,7 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
         import('./school')
           .then(({ buildSchool }) => {
             if (disposed) return;
-            scene = sceneRef.current = buildSchool(el, refresh);
+            scene = sceneRef.current = buildSchool(el);
             refresh();
           })
           .catch(() => setFallback(true));
@@ -93,14 +90,16 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
       <div>
         <h2>{hi ? 'मेरे स्कूल की सैर' : 'A walk through my school'}</h2>
         <div className="campus-stage">
-          <img className="campus-cover" loading="lazy" src="/campus.webp" alt="" />
           {fallback ? (
-            <img src={'/stop-' + step + '.png'} alt={labels[step]} />
+            <CampusDrawing step={step} label={labels[step]} />
           ) : (
             <canvas
               ref={canvas}
               onClick={(e) => {
-                if (step !== 2) return;
+                if (step !== 2) {
+                  jump(step + 1);
+                  return;
+                }
                 const r = e.currentTarget.getBoundingClientRect();
                 action(
                   sceneRef.current?.pick(
@@ -129,7 +128,7 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
           </nav>
         )}
         <dialog ref={dialog}>
-          <img src="/anubhav.png" alt="Anubhav Pandey" loading="lazy" />
+          <CampusDrawing step={2} label="Anubhav Pandey" />
           <h3>Anubhav Pandey</h3>
           <b>{hi ? 'कक्षा 8 · बैडमिंटन खिलाड़ी' : 'Class 8th · Badminton Player'}</b>
           <strong>Designer &amp; Maker</strong>
@@ -144,9 +143,13 @@ export function SchoolTour({ lang }: { lang: UiLang }) {
         </dialog>
         <strong>
           {step === 2
-            ? hi
-              ? 'नोटबुक में मेरा परिचय पढ़ें।'
-              : 'Open the notebook to meet the designer.'
+            ? fallback
+              ? hi
+                ? 'नोटबुक खोलें या बैडमिंटन खेलें।'
+                : 'Open the notebook or play badminton.'
+              : hi
+                ? 'अनुभव, नोटबुक या शटल पर टैप करें।'
+                : 'Tap Anubhav, the notebook or the shuttle.'
             : hi
               ? 'स्क्रॉल करें या ऊपर कोई जगह चुनें ↓'
               : 'Scroll to explore or choose a stop above'}

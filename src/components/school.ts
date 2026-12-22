@@ -2,15 +2,25 @@ import { seatStudent } from './student';
 import * as T from 'three';
 import { mergeGeometries } from 'three/examples/jsm/utils/BufferGeometryUtils.js';
 
-export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
+export function buildSchool(canvas: HTMLCanvasElement) {
   const renderer = new T.WebGLRenderer({ canvas, alpha: true, antialias: true });
   renderer.setPixelRatio(Math.min(devicePixelRatio, 1.5));
   const scene = new T.Scene();
-  scene.background = new T.Color('#b6e4ff');
+  scene.background = new T.Color('#98d9ff');
+  scene.fog = new T.Fog('#e1f4ff', 22, 60);
+  renderer.shadowMap.enabled = true;
+  renderer.shadowMap.type = T.PCFShadowMap;
+  renderer.shadowMap.autoUpdate = false;
+  renderer.shadowMap.needsUpdate = true;
   const camera = new T.PerspectiveCamera(52, 1, 0.03, 95);
   scene.add(new T.HemisphereLight(0xfff9ef, 0xffe3dd, 1.85));
   const sun = new T.DirectionalLight(0xfff6d9, 2.1);
-  sun.position.set(-5, 9, 5);
+  sun.position.set(-9, 15, 9);
+  sun.castShadow = true;
+  sun.shadow.mapSize.set(1024, 1024);
+  Object.assign(sun.shadow.camera, { left: -16, right: 16, bottom: -14, top: 14, near: 0.5, far: 46 });
+  sun.shadow.normalBias = 0.035;
+  sun.shadow.camera.updateProjectionMatrix();
   scene.add(sun);
   const groups = new Map<string, T.BufferGeometry[]>();
   function shape(g: T.BufferGeometry, color: string, x: number, y: number, z: number) {
@@ -48,6 +58,86 @@ export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
   box('#ecceab', 0, -0.04, 14, 4, 0.08, 28);
   box('#e4c2a5', 0, -0.04, -9, 20, 0.08, 18);
   box(cream, 0, 4.4, -8, 19, 0.2, 16);
+  // Clock tower, raised entrance and paved approach.
+  box(cream, 0, 7.73, 0, 3.9, 2.5, 1.6);
+  box(red, 0, 9.03, 0, 4.28, 0.26, 1.94);
+  box(navy, 0, 8.87, 0.3, 4.12, 0.12, 1.5);
+  shape(new T.CylinderGeometry(0.78, 0.78, 0.18, 48).rotateX(Math.PI / 2), navy, 0, 8, 0.86);
+  shape(new T.CylinderGeometry(0.685, 0.685, 0.18, 48).rotateX(Math.PI / 2), '#fffbdf', 0, 8, 0.91);
+  for (let i = 0; i < 12; i++) {
+    const a = (i * Math.PI) / 6;
+    shape(
+      new T.BoxGeometry(0.036, 0.094, 0.04).rotateZ(-a),
+      navy,
+      0.59 * Math.sin(a),
+      8 + 0.59 * Math.cos(a),
+      1.015,
+    );
+  }
+  shape(new T.BoxGeometry(0.07, 0.41, 0.05).rotateZ(0.95), navy, -0.15, 8.11, 1.03);
+  shape(new T.BoxGeometry(0.048, 0.56, 0.05).rotateZ(-0.82), navy, 0.18, 8.17, 1.04);
+  for (let i = 0; i < 26; i++) box('#d6ad8a', 0, 0.005, i, 4, 0.009, 0.026);
+  for (const x of [-1, 0, 1]) box('#d6ad8a', x, 0.005, 13, 0.021, 0.009, 26);
+  for (let i = 0; i < 8; i++) {
+    for (let j = 0; j < 3; j++)
+      shape(
+        new T.IcosahedronGeometry(1.9, 1).scale(1.8, 0.56, 1),
+        '#fffaf5',
+        i * 6 - 21 + j * 2,
+        9 + (i % 3) * 2 + (j % 2),
+        -11 - (i % 2) * 4,
+      );
+  }
+  for (const side of [-1, 1]) {
+    box('#a7402e', side * 1.89, 2.2, 0.54, 0.5, 4.4, 1.3);
+    box('#f6bc75', side * 1.89, 2.27, 1.2, 0.22, 3.68, 0.09);
+    box(cream, side * 1.89, 0.25, 0.58, 0.74, 0.5, 1.54);
+    box(cream, side * 1.89, 4.26, 0.58, 0.84, 0.36, 1.54);
+    box('#a7402e', side * 2.03, 0.065, 10, 0.12, 0.15, 20);
+    for (const x of [4.32, 6.92, 9.4]) box('#fbcd94', x * side, 3.6, 0.19, 0.26, 7.1, 0.58);
+    for (const x of [3, 5.6, 8.2])
+      for (const y of [2, 5.55]) {
+        box('#274758', x * side, y + 0.21, 0.36, 1.9, 0.078, 0.08);
+        box(red, x * side, y + 1, 0.38, 2.23, 0.13, 0.78);
+        box('#355465', x * side, y - 0.6, 0.62, 2.14, 0.07, 0.06);
+        for (let n = 0; n < 8; n++)
+          box('#355465', x * side - 0.97 + n * 0.28, y - 0.8, 0.62, 0.039, 0.4, 0.04);
+      }
+    for (let j = 0; j < 28; j++) {
+      const z = j * 0.54 + 1.6;
+      shape(new T.IcosahedronGeometry(0.52, 1), j % 2 ? '#448857' : '#589645', side * 2.72, 0.29, z);
+      for (let k = 0; k < 3; k++)
+        shape(
+          new T.IcosahedronGeometry(0.084, 0),
+          ['#ff6960', '#ffd05e', '#fff5ce'][(j + k) % 3],
+          side * (2.5 + k * 0.13),
+          0.77 + 0.09 * Math.sin(j + k),
+          z + k * 0.15,
+        );
+    }
+    for (let j = 0; j < 3; j++) {
+      const z = 4 + j * 4;
+      box(navy, side * 3.36, 1.4, z, 0.09, 2.8, 0.09);
+      box(navy, side * 3.36, 2.8, z, 0.42, 0.12, 0.42);
+      box('#fff2b5', side * 3.36, 3.1, z, 0.33, 0.48, 0.33);
+      shape(new T.ConeGeometry(0.39, 0.31, 4).rotateY(0.785), navy, side * 3.36, 3.48, z);
+    }
+    // Corridor dado, floor trim and separate book stacks.
+    box('#367e7d', side * 4.95, 0.5, -5.87, 7.34, 1, 0.1);
+    box('#184259', side * 4.95, 1.02, -5.81, 7.34, 0.07, 0.13);
+    for (const z of [-8, -10.4, -12.8]) {
+      for (let i = 0; i < 3; i++)
+        shape(
+          new T.BoxGeometry(0.47, 0.064, 0.57).rotateY(i * 0.14),
+          [navy, red, '#478d91'][i],
+          side * 2.5 + 0.44,
+          1 + i * 0.068,
+          z,
+        );
+    }
+  }
+  box(red, 0, 4.57, 0.65, 4.82, 0.31, 1.75);
+  box('#ffcb7f', 0, 4.77, 0.73, 5, 0.12, 1.81);
   for (const side of [-1, 1]) {
     box(cream, side * 5.6, 3.6, 0, 8, 7.2, 0.3);
     box(red, side * 1.55, 2, 0.1, 0.44, 4, 0.8);
@@ -69,8 +159,18 @@ export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
       const x = side * (4 + i * 0.84),
         z = 2 + i * 2.15;
       box('#935842', x, 1, z, 0.34, 2, 0.34);
-      shape(new T.IcosahedronGeometry(1.36, 1), i % 2 ? '#57a876' : '#79b44f', x, 2.9, z);
-      shape(new T.IcosahedronGeometry(0.93, 1), '#96c762', x - 0.52, 3.46, z + 0.2);
+      shape(new T.IcosahedronGeometry(1.58, 1), i % 2 ? '#57a876' : '#79b44f', x, 3.25, z);
+      shape(new T.IcosahedronGeometry(0.93, 1), '#96c762', x - 0.52, 4.32, z + 0.2);
+      for (let j = 0; j < 12; j++) {
+        const a = (j * Math.PI) / 6;
+        shape(
+          new T.IcosahedronGeometry(0.52, 0),
+          j % 3 ? '#3c8958' : '#88b349',
+          x + 1.32 * Math.cos(a),
+          3.36 + 0.48 * Math.sin(5 * a),
+          z + 1.32 * Math.sin(a),
+        );
+      }
     }
     for (const z of [-8, -10.4, -12.8, -15.2]) {
       desk(side * 2.5, z);
@@ -130,7 +230,15 @@ export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
       for (const dx of [-0.62, 0.62]) box(navy, side * 2.5 + dx, 0.67, z - 1, 0.07, 0.7, 0.07);
     }
   }
+  // Desk stationery and chalk tray.
+  box(wood, 0, 1.3, -15.54, 6.15, 0.07, 0.24);
+  for (let i = 0; i < 6; i++)
+    box(i % 2 ? '#ffefab' : '#ffffff', -2.4 + 0.32 * i, 1.37, -15.49, 0.22, 0.048, 0.06);
+  box('#fff8e0', 0, 0.973, -12.88, 0.58, 0.04, 0.58);
+  for (let i = 0; i < 6; i++) box('#839bb4', 0, 0.996, -13.06 + 0.06 * i, 0.45, 0.005, 0.007);
+  shape(new T.CylinderGeometry(0.012, 0.012, 0.49, 8).rotateZ(1.02), '#ffaa20', -0.18, 1.103, -12.98);
   const animate = seatStudent(scene);
+  animate(0, false);
   const book = new T.Mesh(
     new T.BoxGeometry(0.54, 0.06, 0.69),
     new T.MeshLambertMaterial({ color: '#7d52ee' }),
@@ -161,7 +269,10 @@ export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
   }
   // Batch static architecture by colour to keep mobile draw calls low.
   for (const [color, parts] of groups) {
-    scene.add(new T.Mesh(mergeGeometries(parts), new T.MeshLambertMaterial({ color })));
+    const mesh = new T.Mesh(mergeGeometries(parts), new T.MeshLambertMaterial({ color }));
+    mesh.castShadow = true;
+    mesh.receiveShadow = true;
+    scene.add(mesh);
     parts.forEach((part) => part.dispose());
   }
   groups.clear();
@@ -176,7 +287,7 @@ export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
     }
     const narrow = Math.max(1, h / w);
     const stops = [
-      [0, 15 * narrow, 4.4, 3.15],
+      [0, 13.6 + (narrow - 1) * 5, 3.15, 4.26],
       [0.32, 5.2, 2.05, 2.2],
       [0.52, 1.2 * narrow, 1.9, 2.24],
       [0.73, -5, 1.72, 1.65],
@@ -206,6 +317,7 @@ export function buildSchool(canvas: HTMLCanvasElement, refresh: () => void) {
           obj.geometry.dispose();
         }
       });
+      sun.shadow.dispose();
       renderer.dispose();
     },
   };
