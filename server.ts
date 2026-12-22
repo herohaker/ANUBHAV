@@ -18,6 +18,7 @@ import {
   getHumanizeSystemInstruction,
   getParaphraseSystemInstruction,
   normalizeStyleBreakdown,
+  scoreSentences,
 } from './server/prompts.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -86,9 +87,7 @@ app.post('/api/detect', async (req: Request, res: Response) => {
     }
 
     const parsed = JSON.parse(jsonText);
-    const sentences = Array.isArray(parsed.sentences) ? parsed.sentences : [];
-    const score = Math.max(0, Math.min(100, Math.round(Number(parsed.overallScore) || 0)));
-    const verdict = score >= 50 ? 'ai' : score >= 25 ? 'mixed' : 'human';
+    const { sentences, score, verdict } = scoreSentences(parsed.sentences);
 
     res.json({
       overallScore: score,

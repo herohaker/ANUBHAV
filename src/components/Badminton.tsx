@@ -2,7 +2,13 @@ import { useEffect, useRef, useState } from 'react';
 import { Pause, Play, Trophy, Heart, RotateCcw } from 'lucide-react';
 import type { UiLang } from '../types';
 
-function Player({ opponent = false }: { opponent?: boolean }) {
+const serveMs = 1100;
+function ease(value: number) {
+  const t = Math.max(0, Math.min(1, value));
+  return t * t * (3 - 2 * t);
+}
+
+function Player({ opponent = false, arm }: { opponent?: boolean; arm?: React.Ref<SVGGElement> }) {
   const kit = opponent ? '#62d6ff' : '#ffe039';
   return (
     <g transform={opponent ? 'translate(718 306) scale(-1 1)' : 'translate(82 306)'}>
@@ -63,7 +69,7 @@ function Player({ opponent = false }: { opponent?: boolean }) {
         <ellipse cx="19" cy="-141" rx="3" ry="4" fill="#13243b" />
         <circle cx="20" cy="-142" r="1" fill="white" />
       </g>
-      <g className={opponent ? 'rival' : 'player'}>
+      <g ref={arm} className={opponent ? 'rival' : 'player'}>
         <path
           d="M20 -108L42 -83L66 -106"
           stroke="#bc734c"
@@ -105,11 +111,17 @@ export function Badminton({ lang }: { lang: UiLang }) {
   const [ready, setReady] = useState(false);
   const shuttle = useRef<SVGGElement>(null);
   const court = useRef<HTMLButtonElement>(null);
+  const rivalArm = useRef<SVGGElement>(null);
+  const rivalBody = useRef<SVGGElement>(null);
+  const cue = useRef<SVGCircleElement>(null);
+  const [serving, setServing] = useState(false);
   const round = useRef({
+    reduced: false,
     active: false,
     pausedAt: 0,
     previous: 0,
     nextServe: false,
+    preparing: false,
     streak: 0,
     start: 0,
     out: false,
@@ -168,23 +180,34 @@ export function Badminton({ lang }: { lang: UiLang }) {
     court.current?.focus({ preventScroll: true });
     hit();
   }
-  function swing(rival: boolean) {
-    if (matchMedia('(prefers-reduced-motion: reduce)').matches) return;
+  // Use the shuttle clock for preparation and recovery so pause freezes the pose.
+  function prepareCPU(progress: number) {
+    const windup = ease(progress / 0.65) * (1 - ease((progress - 0.76) / 0.24));
+    const amount = round.current.reduced ? 0 : windup;
+    rivalArm.current!.style.transform = `rotate(${-28 * amount}deg)`;
+    rivalBody.current!.setAttribute(
+      'transform',
+      `translate(${6 * amount} ${306 * 0.055 * amount}) scale(1 ${1 - 0.055 * amount})`,
+    );
+    cue.current!.setAttribute('opacity', progress > 0 && progress < 1 ? '1' : '0');
+    cue.current!.setAttribute('stroke-dashoffset', String(100 * (1 - progress)));
+  }
+  function recoverCPU(elapsed: number) {
+    const follow = round.current.reduced ? 0 : ease(elapsed / 115) * (1 - ease((elapsed - 115) / 300));
+    rivalArm.current!.style.transform = `rotate(${32 * follow}deg)`;
+    rivalBody.current!.setAttribute('transform', `translate(${-9 * follow} 0)`);
+  }
+  function swing() {
+    if (round.current.reduced) return;
     court.current
-      ?.querySelector(rival ? '.far' : '.near')
+      ?.querySelector('.player')
       ?.animate(
         [
-          { transform: 'translate(0,0)' },
-          { transform: 'translate(' + (rival ? -10 : 10) + 'px,4px)' },
-          { transform: 'translate(0,0)' },
+          { transform: 'rotate(0deg)' },
+          { transform: 'rotate(34deg)', offset: 0.32 },
+          { transform: 'rotate(0deg)' },
         ],
-        { duration: 380, easing: 'ease-out' },
-      );
-    court.current
-      ?.querySelector(rival ? '.rival' : '.player')
-      ?.animate(
-        [{ transform: 'rotate(-40deg)' }, { transform: 'rotate(30deg)' }, { transform: 'rotate(0deg)' }],
-        { duration: 340 },
+        { duration: 360, easing: 'ease-out' },
       );
   }
   function fly(now: number) {
@@ -194,16 +217,35 @@ export function Badminton({ lang }: { lang: UiLang }) {
     r.start += Math.max(0, now - r.previous - 50);
     r.previous = now;
     if (r.nextServe) {
-      if (now < r.start) {
+      const remaining = r.start - now;
+      if (remaining > 0) {
+        if (remaining <= serveMs) {
+          const progress = 1 - remaining / serveMs;
+          if (!r.preparing) {
+            r.preparing = true;
+            setServing(true);
+            setFeedback(null);
+            shadow.current?.setAttribute('cx', '615');
+          }
+          prepareCPU(progress);
+          const lift = r.reduced ? 0 : Math.sin(Math.PI * progress) * 18;
+          shuttle.current?.setAttribute('transform', `translate(615 ${145 - lift}) rotate(-145)`);
+        }
         r.frame = requestAnimationFrame(fly);
         return;
       }
-      setFeedback(null);
+      prepareCPU(1);
       r.nextServe = false;
-      swing(true);
+      r.preparing = false;
+      setServing(false);
+      r.start = now;
     }
-    const speed = fast ? Math.max(670, 1100 - r.count * 38) : Math.max(1050, 1660 - r.count * 35);
-    const t = (r.t = Math.max(0, (now - r.start) / (r.out && r.perfect ? speed * 0.58 : speed)));
+    const speed = fast ? Math.max(750, 1100 - r.count * 38) : Math.max(1050, 1660 - r.count * 35);
+    const duration = r.out && r.perfect ? Math.max(580, speed * 0.62) : speed;
+    const elapsed = now - r.start;
+    const t = (r.t = Math.max(0, Math.min(r.out ? 1 : Infinity, elapsed / duration)));
+    if (r.out) prepareCPU(Math.max(0, 1 - (duration - elapsed) / Math.min(duration, 800)));
+    else if (elapsed < 480) recoverCPU(elapsed);
     const fromX = r.out ? r.launchX : 615,
       fromY = r.out ? r.launchY : 145;
     const dx = (r.out ? 615 : 185) - fromX;
@@ -228,7 +270,6 @@ export function Badminton({ lang }: { lang: UiLang }) {
       setReady(canHit);
     }
     if (r.out && t >= 1) {
-      swing(true);
       setFeedback(null);
       r.out = false;
       r.start = now;
@@ -237,7 +278,7 @@ export function Badminton({ lang }: { lang: UiLang }) {
       setLives(--r.remaining);
       setStreak((r.streak = 0));
       if (r.remaining > 0) {
-        r.start = now + 760;
+        r.start = now + 650 + serveMs;
         r.lastSwing = -1000;
         r.nextServe = true;
         r.frame = requestAnimationFrame(fly);
@@ -257,14 +298,17 @@ export function Badminton({ lang }: { lang: UiLang }) {
     }
     if (!r.active) {
       r.previous = performance.now();
-      r.nextServe = false;
+      r.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
+      prepareCPU(0);
+      r.nextServe = true;
+      r.preparing = false;
       r.perfect = false;
       r.canHit = false;
       setReady(false);
       setFeedback(null);
       setStreak((r.streak = 0));
       r.active = true;
-      r.start = performance.now();
+      r.start = r.previous + serveMs;
       r.count = 0;
       r.remaining = 3;
       r.lastSwing = -1000;
@@ -272,12 +316,12 @@ export function Badminton({ lang }: { lang: UiLang }) {
       r.out = false;
       setScore(0);
       setState('playing');
-      swing(true);
+
       r.frame = requestAnimationFrame(fly);
     } else {
       if (r.out || r.nextServe || (!r.canHit && performance.now() - r.lastSwing < 225)) return;
       r.lastSwing = performance.now();
-      swing(false);
+      swing();
       if (!r.canHit) {
         setFeedback(r.t < 1 ? 'early' : 'miss');
         return;
@@ -411,15 +455,29 @@ export function Badminton({ lang }: { lang: UiLang }) {
             <g className="near">
               <Player />
             </g>
-            <g className="far">
-              <Player opponent />
+            <circle
+              ref={cue}
+              cx="615"
+              cy="145"
+              r="45"
+              pathLength="100"
+              strokeDasharray="100"
+              strokeLinecap="round"
+              strokeWidth="6"
+              stroke="#75ecff"
+              fill="#10396144"
+              opacity="0"
+              transform="rotate(-90 615 145)"
+            />
+            <g className="far" ref={rivalBody}>
+              <Player opponent arm={rivalArm} />
             </g>
             <g ref={shuttle} transform="translate(615 145)">
               <path
                 d="M-12 0H-65"
                 stroke={smash ? '#ffb64e' : 'white'}
                 strokeWidth="4"
-                opacity=".55"
+                opacity={state === 'playing' && !serving && feedback !== 'miss' ? '.55' : '0'}
                 strokeLinecap="round"
               />
               <path
@@ -447,29 +505,33 @@ export function Badminton({ lang }: { lang: UiLang }) {
                   ? hi
                     ? 'फिर खेलें'
                     : 'Play again'
-                  : ready
+                  : serving
                     ? hi
-                      ? 'मारें!'
-                      : 'Hit!'
-                    : smash
+                      ? 'कंप्यूटर की सर्व'
+                      : 'CPU serving'
+                    : ready
                       ? hi
-                        ? 'स्मैश! +1'
-                        : 'Smash! +1'
-                      : feedback === 'return'
+                        ? 'मारें!'
+                        : 'Hit!'
+                      : smash
                         ? hi
-                          ? 'बढ़िया! +1'
-                          : 'Nice shot! +1'
-                        : feedback === 'miss'
+                          ? 'स्मैश! +1'
+                          : 'Smash! +1'
+                        : feedback === 'return'
                           ? hi
-                            ? 'चूक गए'
-                            : 'Missed!'
-                          : feedback === 'early'
+                            ? 'बढ़िया! +1'
+                            : 'Nice shot! +1'
+                          : feedback === 'miss'
                             ? hi
-                              ? 'थोड़ा रुकें'
-                              : 'Too early'
-                            : hi
-                              ? 'तैयार रहें'
-                              : 'Get ready'}
+                              ? 'चूक गए'
+                              : 'Missed!'
+                            : feedback === 'early'
+                              ? hi
+                                ? 'थोड़ा रुकें'
+                                : 'Too early'
+                              : hi
+                                ? 'तैयार रहें'
+                                : 'Get ready'}
           </span>
         </button>
       </div>

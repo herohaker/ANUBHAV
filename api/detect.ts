@@ -12,6 +12,7 @@ import {
   countWords,
   getDetectSystemInstruction,
   normalizeStyleBreakdown,
+  scoreSentences,
 } from '../server/prompts.ts';
 
 interface VercelReq extends IncomingMessage {
@@ -77,9 +78,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
     }
 
     const parsed = JSON.parse(jsonText);
-    const sentences = Array.isArray(parsed.sentences) ? parsed.sentences : [];
-    const score = Math.max(0, Math.min(100, Math.round(Number(parsed.overallScore) || 0)));
-    const verdict = score >= 50 ? 'ai' : score >= 25 ? 'mixed' : 'human';
+    const { sentences, score, verdict } = scoreSentences(parsed.sentences);
 
     res.status(200).json({
       overallScore: score,
