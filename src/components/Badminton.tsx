@@ -113,7 +113,6 @@ export function Badminton({ lang }: { lang: UiLang }) {
   const court = useRef<HTMLButtonElement>(null);
   const rivalArm = useRef<SVGGElement>(null);
   const rivalBody = useRef<SVGGElement>(null);
-  const cue = useRef<SVGCircleElement>(null);
   const [serving, setServing] = useState(false);
   const round = useRef({
     reduced: false,
@@ -189,8 +188,6 @@ export function Badminton({ lang }: { lang: UiLang }) {
       'transform',
       `translate(${6 * amount} ${306 * 0.055 * amount}) scale(1 ${1 - 0.055 * amount})`,
     );
-    cue.current!.setAttribute('opacity', progress > 0 && progress < 1 ? '1' : '0');
-    cue.current!.setAttribute('stroke-dashoffset', String(100 * (1 - progress)));
   }
   function recoverCPU(elapsed: number) {
     const follow = round.current.reduced ? 0 : ease(elapsed / 115) * (1 - ease((elapsed - 115) / 300));
@@ -455,20 +452,6 @@ export function Badminton({ lang }: { lang: UiLang }) {
             <g className="near">
               <Player />
             </g>
-            <circle
-              ref={cue}
-              cx="615"
-              cy="145"
-              r="45"
-              pathLength="100"
-              strokeDasharray="100"
-              strokeLinecap="round"
-              strokeWidth="6"
-              stroke="#75ecff"
-              fill="#10396144"
-              opacity="0"
-              transform="rotate(-90 615 145)"
-            />
             <g className="far" ref={rivalBody}>
               <Player opponent arm={rivalArm} />
             </g>
