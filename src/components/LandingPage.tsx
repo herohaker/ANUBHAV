@@ -106,16 +106,8 @@ export function LandingPage({
 
   return (
     <div className="max-w-5xl w-full mx-auto px-4 sm:px-6 pt-2 pb-16 overflow-x-clip">
-      {/* 1. CENTERED 3D COSMIC ORB + OVERLAPPING PROMPT BAR */}
-      <section className="relative flex flex-col items-center pt-1 sm:pt-3">
-        <div
-          className="pointer-events-none absolute top-4 w-[290px] h-[290px] sm:w-[390px] sm:h-[390px] rounded-full bg-gradient-to-tr from-[#7c3aed]/35 via-[#a855f7]/24 to-[#6366f1]/22 dark:from-[#7c3aed]/42 dark:via-[#c084fc]/22 dark:to-[#4f46e5]/20 blur-3xl"
-          aria-hidden="true"
-        />
-
-        <div className="w-full max-w-[700px] relative z-10">
-          <HeroScene3D isDark={isDark} />
-        </div>
+      <section className="relative flex flex-col items-center pt-2">
+        <HeroScene3D lang={lang} />
 
         {/* Signature floating prompt input neatly tucked beneath the studio hypercar */}
         <div className="relative z-20 -mt-5 sm:-mt-8 w-full max-w-[560px] hero-prompt-box rounded-[26px] p-4 sm:p-5 animate-panel-in">

@@ -43,6 +43,7 @@ export function DetectorWorkspace({
   onAutoRunHandled,
 }: DetectorWorkspaceProps) {
   const t = COPY[lang];
+  const [fallbackText, setFallbackText] = useState<string | null>(null);
   const [loading, setLoading] = useState(false);
   const [error, setError] = useState<string | null>(null);
   const [selectedSentenceIdx, setSelectedSentenceIdx] = useState<number | null>(null);
@@ -68,6 +69,7 @@ export function DetectorWorkspace({
       return;
     }
 
+    setFallbackText(null);
     setError(null);
     setLoading(true);
     setSelectedSentenceIdx(null);
@@ -76,13 +78,19 @@ export function DetectorWorkspace({
     try {
       const response = await fetch('/api/detect', {
         method: 'POST',
+        signal: AbortSignal.timeout(25000),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: trimmed, lang }),
       });
 
+      if (response.status === 400 || response.status === 413) {
+        setError(lang === 'hi' ? 'टेक्स्ट जाँचें या छोटा करें।' : 'Check your input or try a shorter text.');
+        return;
+      }
+      if (!response.ok) throw new Error('Detection unavailable');
       const data = await response.json();
-      if (!response.ok) {
-        throw new Error(data?.error || 'Detection failed. Please try again.');
+      if (!Number.isFinite(data?.overallScore) || !Array.isArray(data.sentences) || !data.sentences.length) {
+        throw new Error('Incomplete detection');
       }
 
       // Brief minimum pacing so the multi-stage scan animation plays smoothly
@@ -94,8 +102,10 @@ export function DetectorWorkspace({
 
       onResult(data as DetectionResult);
       setIsEditing(false);
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to analyze text right now.');
+    } catch {
+      onResult(null);
+      setIsEditing(true);
+      setFallbackText(trimmed);
     } finally {
       setLoading(false);
     }
@@ -374,6 +384,8 @@ export function DetectorWorkspace({
             lang={lang}
             disclaimer={t.detectorDisclaimer}
           />
+        ) : fallbackText && fallbackText === text.trim() ? (
+          <LocalScore text={fallbackText} lang={lang} retry={() => void runDetection(text)} />
         ) : result ? (
           <div className="glass-panel rounded-[30px] overflow-hidden flex flex-col justify-between h-full animate-panel-in">
             <div className="p-5 sm:p-6">
@@ -452,6 +464,27 @@ export function DetectorWorkspace({
           </div>
         )}
       </section>
+    </div>
+  );
+}
+
+
+function LocalScore({ text, lang, retry }: { text: string; lang: UiLang; retry: () => void }) {
+  const words = text.toLowerCase().match(/[\p{L}\p{N}][\p{L}\p{M}\p{N}]*/gu) ?? [];
+  const repeated = words.length - new Set(words).size;
+  const score = words.length ? Math.round(100 * repeated / words.length) : null;
+  const hi = lang === 'hi';
+  return (
+    <div role="status" className="glass-panel rounded-[30px] p-8 text-center">
+      <h2 className="font-bold">{hi ? 'लोकल जाँच · शब्दों का दोहराव' : 'Local check · Word repetition'}</h2>
+      <div className="my-6 text-6xl font-bold text-violet-600 dark:text-violet-300">
+        {score === null ? '—' : score + '%'}
+      </div>
+      <p>{hi ? `${words.length} में से ${repeated} शब्द पहले भी आए हैं।` : `${repeated} of ${words.length} words appeared earlier in the text.`}</p>
+      <p className="my-5 text-sm opacity-80">{hi ? 'AI जाँच अभी उपलब्ध नहीं है। यह स्कोर सिर्फ़ दोहराव दिखाता है, AI द्वारा लिखे जाने की संभावना नहीं।' : 'AI analysis is unavailable. This score measures repetition only. It cannot tell who wrote the text.'}</p>
+      <button type="button" onClick={retry} className="rounded-full bg-violet-600 px-5 py-3 text-white cursor-pointer">
+        {hi ? 'AI जाँच फिर करें' : 'Retry AI analysis'}
+      </button>
     </div>
   );
 }

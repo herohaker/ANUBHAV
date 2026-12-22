@@ -78,36 +78,34 @@ export function RewriteWorkspace({
         ? { text: trimmed, tone, length }
         : { text: trimmed, mode };
 
+    const controller = new AbortController();
+    const abort = () => controller.abort();
+    let timer = window.setTimeout(abort, 30000);
     try {
       const response = await fetch(endpoint, {
         method: 'POST',
+        signal: controller.signal,
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify(payload),
       });
 
-      if (!response.ok) {
-        let message = 'Processing failed. Please try again.';
-        try {
-          const data = await response.json();
-          if (data?.error) message = data.error;
-        } catch {
-          // ignore JSON parse failure on non-JSON error
-        }
-        throw new Error(message);
+      if (response.status === 400 || response.status === 413) {
+        setError(lang === 'hi' ? 'टेक्स्ट जाँचें या छोटा करें।' : 'Check your input or try a shorter text.');
+        return;
       }
-
-      if (!response.body) {
-        throw new Error('Empty response stream.');
-      }
+      if (!response.ok || !response.body) throw new Error('Service unavailable');
 
       const reader = response.body.getReader();
       const decoder = new TextDecoder();
       let buffer = '';
       let accumulated = '';
+      let complete = false;
 
       while (true) {
         const { value, done } = await reader.read();
         if (done) break;
+        window.clearTimeout(timer);
+        timer = window.setTimeout(abort, 30000);
         buffer += decoder.decode(value, { stream: true });
 
         const parts = buffer.split('\n\n');
@@ -123,18 +121,26 @@ export function RewriteWorkspace({
             if (!accumulated) setStreamingStarted(true);
             accumulated += evt.text;
             onChangeOutput(accumulated);
+          } else if (evt.type === 'done') {
+            complete = true;
           } else if (evt.type === 'error') {
             throw new Error(evt.error || 'AI service returned an error.');
           }
         }
       }
 
-      if (!accumulated.trim()) {
+      if (!complete || !accumulated.trim()) {
         throw new Error('No output text was received. Please try again.');
       }
-    } catch (err) {
-      setError(err instanceof Error ? err.message : 'Unable to process text right now.');
+    } catch {
+      controller.abort();
+      onChangeOutput('');
+      setStreamingStarted(false);
+      setError(lang === 'hi'
+        ? 'अभी बहुत ज़्यादा अनुरोध हैं या सेवा उपलब्ध नहीं है। थोड़ी देर बाद फिर कोशिश करें।'
+        : 'Too many requests or the service is unavailable. Please try again in a few minutes.');
     } finally {
+      window.clearTimeout(timer);
       setLoading(false);
     }
   };
