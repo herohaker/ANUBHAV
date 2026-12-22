@@ -54,6 +54,9 @@ export function DetectorWorkspace({
   const charCount = text.length;
   const overLimit = wordCount > MAX_WORDS;
 
+  const pending = useRef<AbortController | null>(null);
+  useEffect(() => () => pending.current?.abort(), []);
+
   const runDetection = async (inputText: string) => {
     const trimmed = inputText.trim();
     if (!trimmed) {
@@ -69,6 +72,10 @@ export function DetectorWorkspace({
       return;
     }
 
+    pending.current?.abort();
+    const request = new AbortController();
+    pending.current = request;
+    onResult(null);
     setFallbackText(null);
     setError(null);
     setLoading(true);
@@ -78,7 +85,7 @@ export function DetectorWorkspace({
     try {
       const response = await fetch('/api/detect', {
         method: 'POST',
-        signal: AbortSignal.timeout(25000),
+        signal: AbortSignal.any([request.signal, AbortSignal.timeout(25000)]),
         headers: { 'Content-Type': 'application/json' },
         body: JSON.stringify({ text: trimmed, lang }),
       });
@@ -100,14 +107,16 @@ export function DetectorWorkspace({
         await new Promise((resolve) => window.setTimeout(resolve, minAnimationMs - elapsed));
       }
 
+      if (request.signal.aborted) return;
       onResult(data as DetectionResult);
       setIsEditing(false);
     } catch {
+      if (request.signal.aborted) return;
       onResult(null);
       setIsEditing(true);
       setFallbackText(trimmed);
     } finally {
-      setLoading(false);
+      if (!request.signal.aborted) setLoading(false);
     }
   };
 
@@ -160,7 +169,7 @@ export function DetectorWorkspace({
     if (!result) return;
     const lines = [
       `अनुभव AI Detector Report`,
-      `Overall Score: ${result.overallScore}% (${t.verdictLabel[result.verdict]})`,
+      result.uncertain ? 'Inconclusive' : `AI style score: ${result.overallScore}% (${t.verdictLabel[result.verdict]})`,
       `Sentences Analyzed: ${result.sentenceCount}`,
       `Summary: ${result.summary}`,
       '',
@@ -310,6 +319,7 @@ export function DetectorWorkspace({
             <textarea
               value={text}
               onChange={(e) => {
+                if (result) onResult(null);
                 onChangeText(e.target.value);
                 if (error) setError(null);
               }}
@@ -393,7 +403,17 @@ export function DetectorWorkspace({
                 {t.detectionResult}
               </h2>
 
-              <GaugeCard score={result.overallScore} verdict={result.verdict} lang={lang} />
+              {result.uncertain ? (
+                <strong className={summaryColor}>{lang === 'hi' ? 'नतीजा अनिश्चित है' : 'Inconclusive'}</strong>
+              ) : (
+                <GaugeCard score={result.overallScore} verdict={result.verdict} lang={lang} />
+              )}
+              {result.documentScore != null && result.sentenceScore != null && (
+                <p className="mt-3 text-sm text-[#52525b] dark:text-[#b6b6c0]">
+                  {lang === 'hi' ? 'AI शैली · लेख की बनावट' : 'AI style · Structure'} {result.documentScore}% ·{' '}
+                  {lang === 'hi' ? 'वाक्य' : 'Sentences'} {result.sentenceScore}%
+                </p>
+              )}
 
               <p className={`mt-4 text-[15px] sm:text-[15.5px] leading-relaxed font-semibold ${summaryColor}`}>
                 {result.summary}

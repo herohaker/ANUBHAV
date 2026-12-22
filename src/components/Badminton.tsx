@@ -546,7 +546,7 @@ export function Badminton({ lang }: { lang: UiLang }) {
       </div>
       <div className="match-notes">
         <div className="athlete">
-          <img loading="lazy" src="/anubhav.png" alt="" />
+          <img loading="lazy" src="/anubhav-lake.webp" alt="" />
           <span>
             <strong>{hi ? 'अनुभव पांडेय' : 'Anubhav Pandey'}</strong>
             {hi ? 'कक्षा 8 · बैडमिंटन खिलाड़ी' : 'Class 8th · Badminton Player'}

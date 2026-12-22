@@ -29,6 +29,9 @@ export interface StyleSignal {
 
 export interface DetectionResult {
   overallScore: number;
+  documentScore?: number;
+  sentenceScore?: number;
+  uncertain?: boolean;
   verdict: Verdict;
   summary: string;
   patterns: DetectionPattern[];

@@ -88,7 +88,7 @@ export function GaugeCard({ score, verdict, lang }: GaugeCardProps) {
           </div>
           <div className={`mt-0.5 text-[28px] sm:text-[32px] font-bold tabular-nums leading-none ${theme.text}`}>
             {displayScore}
-            <span className="text-[16px] sm:text-[18px] font-semibold ml-0.5">%</span>
+            <span className="text-[16px] sm:text-[18px] font-semibold ml-0.5">% AI</span>
           </div>
         </div>
       </div>

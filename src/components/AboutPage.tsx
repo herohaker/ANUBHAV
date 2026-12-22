@@ -161,7 +161,7 @@ export function AboutPage({ lang, onGoHome, onOpenTool }: AboutPageProps) {
         <div className="relative z-10 flex flex-col sm:flex-row items-center sm:items-start gap-6 text-center sm:text-left">
           <div className="relative shrink-0">
             <img
-              src="/anubhav.png"
+              src="/anubhav-lake.webp"
               alt="Anubhav Pandey portrait"
               className="w-28 h-28 sm:w-32 sm:h-32 rounded-full object-cover bg-white ring-4 ring-white/80 dark:ring-white/20 shadow-[0_18px_40px_-10px_rgba(124,58,237,0.45)]"
             />

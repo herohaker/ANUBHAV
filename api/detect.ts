@@ -1,3 +1,4 @@
+import { detectionInput, detectionResult } from '../server/detection.ts';
 import type { IncomingMessage, ServerResponse } from 'node:http';
 import {
   FALLBACK_GEMINI_MODEL,
@@ -11,8 +12,6 @@ import {
   MAX_WORDS,
   countWords,
   getDetectSystemInstruction,
-  normalizeStyleBreakdown,
-  scoreSentences,
 } from '../server/prompts.ts';
 
 interface VercelReq extends IncomingMessage {
@@ -49,7 +48,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
   try {
     const ai = getGeminiClient();
     const requestPayload = {
-      input: `Analyze this text sentence-by-sentence for AI-likeness:\n\n"""\n${text}\n"""`,
+      input: detectionInput(text),
       system_instruction: getDetectSystemInstruction(lang),
       generation_config: { thinking_level: 'minimal' as const },
       store: false,
@@ -77,19 +76,7 @@ export default async function handler(req: VercelReq, res: VercelRes) {
       return;
     }
 
-    const parsed = JSON.parse(jsonText);
-    const { sentences, score, verdict } = scoreSentences(parsed.sentences);
-
-    res.status(200).json({
-      overallScore: score,
-      verdict,
-      summary: typeof parsed.summary === 'string' ? parsed.summary : '',
-      styleBreakdown: normalizeStyleBreakdown(parsed.styleBreakdown, score, lang),
-      patterns: Array.isArray(parsed.patterns) ? parsed.patterns : [],
-      sentences,
-      sentenceCount: sentences.length,
-      wordCount: words,
-    });
+    res.status(200).json(detectionResult(JSON.parse(jsonText), text, lang));
   } catch (err) {
     const formatted = formatGeminiError(err);
     res.status(formatted.status).json({ error: formatted.message });

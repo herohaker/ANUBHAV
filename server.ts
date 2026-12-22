@@ -1,3 +1,4 @@
+import { detectionInput, detectionResult } from './server/detection.ts';
 import 'dotenv/config';
 import express, { type Request, type Response } from 'express';
 import path from 'node:path';
@@ -17,8 +18,6 @@ import {
   getDetectSystemInstruction,
   getHumanizeSystemInstruction,
   getParaphraseSystemInstruction,
-  normalizeStyleBreakdown,
-  scoreSentences,
 } from './server/prompts.ts';
 
 const __filename = fileURLToPath(import.meta.url);
@@ -58,7 +57,7 @@ app.post('/api/detect', async (req: Request, res: Response) => {
   try {
     const ai = getGeminiClient();
     const requestPayload = {
-      input: `Analyze this text sentence-by-sentence for AI-likeness:\n\n"""\n${checked.text}\n"""`,
+      input: detectionInput(checked.text),
       system_instruction: getDetectSystemInstruction(lang),
       generation_config: { thinking_level: 'minimal' as const },
       store: false,
@@ -86,19 +85,7 @@ app.post('/api/detect', async (req: Request, res: Response) => {
       return;
     }
 
-    const parsed = JSON.parse(jsonText);
-    const { sentences, score, verdict } = scoreSentences(parsed.sentences);
-
-    res.json({
-      overallScore: score,
-      verdict,
-      summary: typeof parsed.summary === 'string' ? parsed.summary : '',
-      styleBreakdown: normalizeStyleBreakdown(parsed.styleBreakdown, score, lang),
-      patterns: Array.isArray(parsed.patterns) ? parsed.patterns : [],
-      sentences,
-      sentenceCount: sentences.length,
-      wordCount: checked.words,
-    });
+    res.status(200).json(detectionResult(JSON.parse(jsonText), checked.text, lang));
   } catch (err) {
     const formatted = formatGeminiError(err);
     res.status(formatted.status).json({ error: formatted.message });
