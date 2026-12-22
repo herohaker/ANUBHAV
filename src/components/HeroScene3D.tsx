@@ -1,28 +1,35 @@
-import { useState } from 'react';
+import { useEffect, useRef } from 'react';
 import type { UiLang } from '../types';
 
 export function HeroScene3D({ lang }: { lang: UiLang }) {
-  const [boost, setBoost] = useState(0);
-  const hi = lang === 'hi';
+  const ref = useRef<HTMLCanvasElement>(null);
+  useEffect(() => {
+    const canvas = ref.current!;
+    let disposed = false;
+    let cleanup: (() => void) | undefined;
+    if (canvas.getContext('webgl2', { alpha: true, antialias: true })) {
+      import('./sculpture')
+        .then(({ mount }) => {
+          if (!disposed) cleanup = mount(canvas);
+        })
+        .catch(() => canvas.classList.remove('ready'));
+    }
+    return () => {
+      disposed = true;
+      cleanup?.();
+    };
+  }, []);
   return (
-    <button
-      type="button"
-      aria-label={hi ? 'सुपरकार की लाइट जलाएँ' : 'Flash supercar headlights'}
-      className="studio"
-      onClick={() => setBoost(n => n + 1)}
-      onPointerMove={e => {
-        const rect = e.currentTarget.getBoundingClientRect();
-        e.currentTarget.style.setProperty('--pan', String((e.clientX - rect.left) / rect.width - .5));
-      }}
-      onPointerLeave={e => e.currentTarget.style.removeProperty('--pan')}
-    >
-      <span className="studio-title">ANUBHAV</span>
-      <span className="studio-road" />
-      <span className="studio-car">
-        <img src="/src/assets/images/supercar_light_studio_1797881192673.jpg" alt="" draggable={false} fetchPriority="high" />
-        {boost > 0 && <span key={boost} className="studio-flash" />}
-      </span>
-      <span className="studio-caption">/// &nbsp; {hi ? 'लाइट के लिए टैप करें' : 'Tap to flash'}</span>
-    </button>
+    <div className="ink-art">
+      <canvas
+        ref={ref}
+        tabIndex={0}
+        aria-label={
+          lang === 'hi'
+            ? 'घुमाने के लिए खींचें या तीर कुंजियाँ दबाएँ'
+            : 'Drag or use arrow keys to rotate the glass sculpture'
+        }
+      />
+    </div>
   );
 }

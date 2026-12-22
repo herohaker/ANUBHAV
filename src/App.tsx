@@ -21,10 +21,9 @@ export default function App() {
     return window.localStorage.getItem(LANG_STORAGE_KEY) === 'hi' ? 'hi' : 'en';
   });
   const [isDark, setIsDark] = useState<boolean>(() => {
-    if (typeof window === 'undefined') return true;
+    if (typeof window === 'undefined') return false;
     const saved = window.localStorage.getItem(THEME_STORAGE_KEY);
-    if (saved === 'light') return false;
-    return true;
+    return saved === 'dark';
   });
 
   // Shared texts & results so switching tabs preserves work smoothly
@@ -36,6 +35,7 @@ export default function App() {
   const [humanizerOutput, setHumanizerOutput] = useState('');
   const [autoRunHumanizer, setAutoRunHumanizer] = useState(false);
 
+  const [autoRunParaphraser, setAutoRunParaphraser] = useState(false);
   const [paraphraserText, setParaphraserText] = useState('');
   const [paraphraserOutput, setParaphraserOutput] = useState('');
 
@@ -119,12 +119,17 @@ export default function App() {
     openTool('detector');
   };
 
-  const handleQuickAnalyze = (text: string, target: 'detector' | 'humanizer') => {
+  const handleQuickAnalyze = (text: string, target: ToolTab) => {
     if (target === 'detector') {
       setDetectorText(text);
       setDetectionResult(null);
       setAutoRunDetector(true);
       openTool('detector');
+    } else if (target === 'paraphraser') {
+      setParaphraserText(text);
+      setParaphraserOutput('');
+      setAutoRunParaphraser(true);
+      openTool(target);
     } else {
       setHumanizerText(text);
       setHumanizerOutput('');
@@ -134,7 +139,7 @@ export default function App() {
   };
 
   return (
-    <div className="min-h-screen flex flex-col text-[#141518] dark:text-[#f4f4f5]">
+    <div data-home={view === 'landing'} className="min-h-screen flex flex-col text-[#141518] dark:text-[#f4f4f5]">
       <Header
         activeTab={activeTab}
         isLanding={view === 'landing'}
@@ -152,7 +157,6 @@ export default function App() {
         {view === 'landing' ? (
           <LandingPage
             lang={lang}
-            isDark={isDark}
             onOpenTool={openTool}
             onQuickAnalyze={handleQuickAnalyze}
           />
@@ -241,6 +245,8 @@ export default function App() {
             {activeTab === 'paraphraser' && (
               <RewriteWorkspace
                 tool="paraphraser"
+                autoRun={autoRunParaphraser}
+                onAutoRunHandled={() => setAutoRunParaphraser(false)}
                 text={paraphraserText}
                 onChangeText={setParaphraserText}
                 output={paraphraserOutput}
