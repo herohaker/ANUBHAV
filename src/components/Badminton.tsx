@@ -1,8 +1,9 @@
 import { useEffect, useRef, useState } from 'react';
-import { Pause, Play, Trophy, Heart, RotateCcw } from 'lucide-react';
+import { Pause, Play, Trophy, Heart, RotateCcw, Zap, Target, ArrowUp } from 'lucide-react';
 import type { UiLang } from '../types';
 
 const serveMs = 1100;
+const hitRadius = (fast: boolean) => (fast ? 52 : 68);
 function ease(value: number) {
   const t = Math.max(0, Math.min(1, value));
   return t * t * (3 - 2 * t);
@@ -101,12 +102,12 @@ export function Badminton({ lang }: { lang: UiLang }) {
   const [score, setScore] = useState(0);
   const [best, setBest] = useState(() => Number(localStorage.getItem('anubhavBest')) || 0);
   const [fast, setFast] = useState(false);
+  const [selectedFast, setSelectedFast] = useState(false);
   const [lives, setLives] = useState(3);
   const [paused, setPaused] = useState(false);
   const [streak, setStreak] = useState(0);
   const shadow = useRef<SVGEllipseElement>(null);
   const [feedback, setFeedback] = useState<'early' | 'miss' | 'return' | 'smash' | null>(null);
-  const radius = fast ? 52 : 68;
   const smash = feedback === 'smash';
   const [ready, setReady] = useState(false);
   const shuttle = useRef<SVGGElement>(null);
@@ -116,6 +117,8 @@ export function Badminton({ lang }: { lang: UiLang }) {
   const [serving, setServing] = useState(false);
   const round = useRef({
     reduced: false,
+    requestedFast: false,
+    fast: false,
     active: false,
     pausedAt: 0,
     previous: 0,
@@ -153,6 +156,19 @@ export function Badminton({ lang }: { lang: UiLang }) {
       document.removeEventListener('visibilitychange', visibility);
     };
   }, []);
+  function selectMode(next: boolean) {
+    const r = round.current;
+    r.requestedFast = next;
+    setSelectedFast(next);
+    if (!r.active || r.nextServe) applyMode();
+    if (r.active && !r.pausedAt) court.current?.focus({ preventScroll: true });
+  }
+  // Lock the speed and hit zone for the full inbound flight.
+  function applyMode() {
+    const r = round.current;
+    r.fast = r.requestedFast;
+    setFast(r.fast);
+  }
   function pause() {
     const r = round.current;
     if (!r.active || r.pausedAt) return;
@@ -237,7 +253,7 @@ export function Badminton({ lang }: { lang: UiLang }) {
       setServing(false);
       r.start = now;
     }
-    const speed = fast ? Math.max(750, 1100 - r.count * 38) : Math.max(1050, 1660 - r.count * 35);
+    const speed = r.fast ? Math.max(750, 1100 - r.count * 38) : Math.max(1050, 1660 - r.count * 35);
     const duration = r.out && r.perfect ? Math.max(580, speed * 0.62) : speed;
     const elapsed = now - r.start;
     const t = (r.t = Math.max(0, Math.min(r.out ? 1 : Infinity, elapsed / duration)));
@@ -261,16 +277,18 @@ export function Badminton({ lang }: { lang: UiLang }) {
       r.launchX = x;
       r.launchY = y;
     }
-    const canHit = !r.out && Math.hypot(x - 185, y - 145) <= radius;
+    const canHit = !r.out && Math.hypot(x - 185, y - 145) <= hitRadius(r.fast);
     if (canHit !== r.canHit) {
       r.canHit = canHit;
       setReady(canHit);
     }
     if (r.out && t >= 1) {
+      applyMode();
       setFeedback(null);
       r.out = false;
       r.start = now;
     } else if (!r.out && y >= 300) {
+      applyMode();
       setFeedback('miss');
       setLives(--r.remaining);
       setStreak((r.streak = 0));
@@ -295,6 +313,7 @@ export function Badminton({ lang }: { lang: UiLang }) {
     }
     if (!r.active) {
       r.previous = performance.now();
+      applyMode();
       r.reduced = matchMedia('(prefers-reduced-motion: reduce)').matches;
       prepareCPU(0);
       r.nextServe = true;
@@ -337,33 +356,54 @@ export function Badminton({ lang }: { lang: UiLang }) {
       }
     }
   }
+  const copy = (en: string, hindi: string) => (hi ? hindi : en);
+  const actionLabel = paused
+    ? copy('Resume', 'जारी रखें')
+    : state === 'start'
+      ? copy('Play', 'खेलें')
+      : state === 'miss'
+        ? copy('Replay', 'फिर खेलें')
+        : copy('Hit', 'मारें');
+  const status = paused
+    ? copy('Paused', 'खेल रुका है')
+    : state === 'start'
+      ? copy('Ready to play?', 'तैयार हैं?')
+      : state === 'miss'
+        ? copy('Game over', 'खेल खत्म')
+        : serving
+          ? copy('CPU serving', 'कंप्यूटर की सर्व')
+          : ready
+            ? copy('Hit!', 'मारें!')
+            : feedback
+              ? {
+                  smash: copy('Smash! +1', 'स्मैश! +1'),
+                  return: copy('Nice shot! +1', 'बढ़िया! +1'),
+                  miss: copy('Missed!', 'चूक गए'),
+                  early: copy('Too early', 'थोड़ा रुकें'),
+                }[feedback]
+              : copy('Get ready', 'तैयार रहें');
   return (
     <section className="badminton">
       <div className="match-title">
         <h2>{hi ? 'बैडमिंटन कोर्ट' : 'Badminton court'}</h2>
-        <div className="athlete">
-          <img loading="lazy" src="/anubhav.png" alt="" />
-          <span>
-            <strong>{hi ? 'अनुभव पांडेय' : 'Anubhav Pandey'}</strong>
-            {hi ? 'कक्षा 8 · बैडमिंटन खिलाड़ी' : 'Class 8th · Badminton Player'}
-          </span>
+        <div className="difficulty" role="group" aria-label={hi ? 'गेम मोड' : 'Game mode'}>
+          <button aria-pressed={!selectedFast} onClick={() => selectMode(false)}>
+            <Target size={17} />
+            {hi ? 'अभ्यास' : 'Practice'}
+          </button>
+          <button aria-pressed={selectedFast} onClick={() => selectMode(true)}>
+            <Zap size={17} />
+            {hi ? 'तेज़ मैच' : 'Speed match'}
+          </button>
         </div>
       </div>
-      <p>
-        {hi
-          ? 'आप बाईं ओर पीली जर्सी में अनुभव हैं। रिंग हरी होते ही कोर्ट पर टैप करें या स्पेस दबाएँ।'
-          : 'You play as Anubhav in yellow on the left. Tap the court or press Space when your ring turns green.'}
-      </p>
-      <div className="difficulty">
-        <button disabled={state === 'playing'} aria-pressed={!fast} onClick={() => setFast(false)}>
-          {hi ? 'अभ्यास' : 'Practice'}
-        </button>
-        <button disabled={state === 'playing'} aria-pressed={fast} onClick={() => setFast(true)}>
-          {hi ? 'तेज़ मैच' : 'Speed match'}
-        </button>
-      </div>
-      <div className="arena">
+      <div className="arena" data-speed={fast ? 'fast' : 'practice'}>
         <div className="match-bar">
+          <div className="match-pair">
+            <strong>{hi ? 'आप' : 'You'} · 8</strong>
+            <em>vs</em>
+            <strong>CPU · 7</strong>
+          </div>
           <div>
             <span>{hi ? 'स्कोर' : 'Score'}</span>
             <b>{score}</b>
@@ -384,16 +424,6 @@ export function Badminton({ lang }: { lang: UiLang }) {
               <Heart key={i} size={18} fill={i <= lives ? 'currentColor' : 'none'} />
             ))}
           </div>
-          <button
-            aria-label={paused ? (hi ? 'जारी रखें' : 'Resume') : hi ? 'रोकें' : 'Pause'}
-            disabled={state !== 'playing'}
-            onClick={paused ? resume : pause}
-          >
-            {paused ? <Play size={18} /> : <Pause size={18} />}
-          </button>
-          <button aria-label={hi ? 'फिर शुरू करें' : 'Restart'} onClick={restart}>
-            <RotateCcw size={18} />
-          </button>
         </div>
         <button
           aria-label={
@@ -443,11 +473,11 @@ export function Badminton({ lang }: { lang: UiLang }) {
             <circle
               cx="185"
               cy="145"
-              r={radius}
-              strokeDasharray={ready ? undefined : '9 7'}
-              stroke={ready ? '#aeff89' : '#ffffffcf'}
+              r={hitRadius(fast)}
+              opacity={ready ? 1 : 0}
+              stroke="#aeff89"
               strokeWidth="6"
-              fill={ready ? '#40ff9899' : '#12203140'}
+              fill="#40ff9866"
             />
             <g className="near">
               <Player />
@@ -473,56 +503,61 @@ export function Badminton({ lang }: { lang: UiLang }) {
               <circle r="8" fill="#e9ff58" stroke="#152236" strokeWidth="2" />
             </g>
           </svg>
-          <span className="side-tag you">{hi ? 'आप' : 'YOU'} · 8</span>
-          <span className="side-tag cpu">{hi ? 'कंप्यूटर' : 'CPU'} · 7</span>
-          <span className="serve" aria-live="polite">
-            {paused
-              ? hi
-                ? 'जारी रखें'
-                : 'Resume'
-              : state === 'start'
-                ? hi
-                  ? 'खेलें'
-                  : 'Play badminton'
-                : state === 'miss'
-                  ? hi
-                    ? 'फिर खेलें'
-                    : 'Play again'
-                  : serving
-                    ? hi
-                      ? 'कंप्यूटर की सर्व'
-                      : 'CPU serving'
-                    : ready
-                      ? hi
-                        ? 'मारें!'
-                        : 'Hit!'
-                      : smash
-                        ? hi
-                          ? 'स्मैश! +1'
-                          : 'Smash! +1'
-                        : feedback === 'return'
-                          ? hi
-                            ? 'बढ़िया! +1'
-                            : 'Nice shot! +1'
-                          : feedback === 'miss'
-                            ? hi
-                              ? 'चूक गए'
-                              : 'Missed!'
-                            : feedback === 'early'
-                              ? hi
-                                ? 'थोड़ा रुकें'
-                                : 'Too early'
-                              : hi
-                                ? 'तैयार रहें'
-                                : 'Get ready'}
-          </span>
+          <span className="side-tag you">{hi ? 'आप' : 'YOU'}</span>
+          <span className="side-tag cpu">CPU</span>
         </button>
+        <div className="match-controls">
+          <div className="match-message" role="status">
+            <strong className="serve">{status}</strong>
+            <small>
+              {fast !== selectedFast
+                ? hi
+                  ? 'अगले शॉट से मोड बदलेगा'
+                  : 'Mode changes on the next CPU shot'
+                : hi
+                  ? 'हरी रिंग पर शॉट मारें'
+                  : 'Hit when the ring turns green'}
+            </small>
+          </div>
+          <div className="match-actions">
+            <button
+              aria-label={paused ? (hi ? 'जारी रखें' : 'Resume') : hi ? 'रोकें' : 'Pause'}
+              disabled={state !== 'playing'}
+              onClick={paused ? resume : pause}
+            >
+              {paused ? <Play size={18} /> : <Pause size={18} />}
+            </button>
+            <button aria-label={hi ? 'फिर शुरू करें' : 'Restart'} onClick={restart}>
+              <RotateCcw size={18} />
+            </button>
+            <button
+              className="strike"
+              data-ready={ready && !paused}
+              onClick={() => {
+                court.current?.focus({ preventScroll: true });
+                hit();
+              }}
+            >
+              {state !== 'playing' || paused ? <Play fill="currentColor" size={16} /> : <Zap size={17} />}
+              {actionLabel}
+            </button>
+          </div>
+        </div>
       </div>
-      <p className="hint">
-        {hi
-          ? 'तीन मौके हैं। शटल को रैकेट के बीच में मारकर स्मैश करें।'
-          : 'Three lives. Time your shot at the center of the ring for a smash.'}
-      </p>
+      <div className="match-notes">
+        <div className="athlete">
+          <img loading="lazy" src="/anubhav.png" alt="" />
+          <span>
+            <strong>{hi ? 'अनुभव पांडेय' : 'Anubhav Pandey'}</strong>
+            {hi ? 'कक्षा 8 · बैडमिंटन खिलाड़ी' : 'Class 8th · Badminton Player'}
+          </span>
+        </div>
+        <p className="hint">
+          {hi
+            ? 'बाईं ओर पीली जर्सी में आप हैं। कोर्ट पर टैप करें या Space दबाएँ। बीच में मारने पर स्मैश!'
+            : 'You’re in yellow on the left. Tap the court or press Space. Aim for the center of the ring to smash.'}
+        </p>
+      </div>
       <button
         className="return"
         onClick={() => {
@@ -532,7 +567,7 @@ export function Badminton({ lang }: { lang: UiLang }) {
           });
         }}
       >
-        {hi ? 'वापस लिखें ↑' : 'Back to writing ↑'}
+        {hi ? 'वापस लिखें' : 'Back to writing'} <ArrowUp size={16} />
       </button>
     </section>
   );
