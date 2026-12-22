@@ -142,7 +142,6 @@ export default function App() {
 
   const toggleLang=()=>setLang(prev=>prev==='en'?'hi':'en');
   function visit(section:'home'|'tour'|'badminton'|'editor'){
-    if(view!=='landing')flushSync(()=>setView('landing'));
     const behavior=matchMedia('(prefers-reduced-motion: reduce)').matches?'instant':'smooth';
     if(section==='home'){window.scrollTo({top:0,behavior});return}
     if(section==='editor'){
@@ -155,7 +154,17 @@ export default function App() {
 
   return (
     <div data-home={view === 'landing'} className="min-h-screen flex flex-col text-[#141518] dark:text-[#f4f4f5]">
-      <Sidebar lang={lang} view={view} tab={activeTab} dark={isDark} toggleLang={toggleLang} toggleDark={handleToggleDark} openTool={openTool} about={openAbout} visit={visit}/>
+      {view === 'landing' && (
+        <Sidebar
+          lang={lang}
+          dark={isDark}
+          toggleLang={toggleLang}
+          toggleDark={handleToggleDark}
+          openTool={openTool}
+          about={openAbout}
+          visit={visit}
+        />
+      )}
       <Header
         activeTab={activeTab}
         isLanding={view === 'landing'}

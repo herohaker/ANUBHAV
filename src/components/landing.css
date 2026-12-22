@@ -839,15 +839,14 @@
   scroll-margin-top: 8vh;
 }
 @media (min-width: 1024px) {
-  [data-home] {
+  [data-home='true'] {
     --rail: 258px;
     padding-left: var(--rail);
   }
-  [data-home]:has(.rail[data-mini='true']) {
+  [data-home='true']:has(.rail[data-mini='true']) {
     --rail: 92px;
   }
-  [data-home] > header,
-  [data-home] nav[aria-label='Writing tools'] {
+  [data-home='true'] > header {
     display: none;
   }
   .rail {
@@ -1124,7 +1123,7 @@
   }
 }
 @media (min-width: 1024px) and (max-width: 1179px) {
-  [data-home] {
+  [data-home='true'] {
     --rail: 224px;
   }
   .ink {

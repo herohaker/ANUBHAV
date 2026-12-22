@@ -17,8 +17,6 @@ import type { ToolTab, UiLang } from '../types';
 
 interface Props {
   lang: UiLang;
-  view: 'landing' | 'about' | 'tool';
-  tab: ToolTab;
   dark: boolean;
   toggleDark: () => void;
   toggleLang: () => void;
@@ -27,12 +25,11 @@ interface Props {
   visit: (section: 'home' | 'editor' | 'tour' | 'badminton') => void;
 }
 
-export function Sidebar({ lang, view, tab, dark, toggleDark, toggleLang, openTool, about, visit }: Props) {
+export function Sidebar({ lang, dark, toggleDark, toggleLang, openTool, about, visit }: Props) {
   const hi = lang === 'hi';
   const [mini, setMini] = useState(false);
   const [area, setArea] = useState('home');
   useEffect(() => {
-    if (view !== 'landing') return;
     const tour = document.querySelector('.tour')!;
     const game = document.querySelector('.badminton')!;
     const sync = () => {
@@ -48,7 +45,7 @@ export function Sidebar({ lang, view, tab, dark, toggleDark, toggleLang, openToo
     sync();
     window.addEventListener('scroll', sync, { passive: true });
     return () => window.removeEventListener('scroll', sync);
-  }, [view]);
+  }, []);
   const links = [
     ['home', Home, hi ? 'होम' : 'Home', () => visit('home'), '#0eb4a2'],
     ['detector', ScanText, hi ? 'AI डिटेक्टर' : 'AI Detector', () => openTool('detector'), '#7860f1'],
@@ -58,7 +55,6 @@ export function Sidebar({ lang, view, tab, dark, toggleDark, toggleLang, openToo
     ['badminton', Gamepad2, hi ? 'बैडमिंटन' : 'Badminton', () => visit('badminton'), '#397ef7'],
     ['about', BookOpen, hi ? 'परिचय' : 'About', about, '#9760e7'],
   ] as const;
-  const current = view === 'landing' ? area : view === 'tool' ? tab : 'about';
   return (
     <aside className="rail" data-mini={mini}>
       <div className="rail-top">
@@ -83,7 +79,7 @@ export function Sidebar({ lang, view, tab, dark, toggleDark, toggleLang, openToo
             {(i === 0 || i === 4) && (
               <small>{i === 0 ? (hi ? 'वर्कस्पेस' : 'Workspace') : hi ? 'और देखें' : 'Explore'}</small>
             )}
-            <button title={label} aria-current={current === key ? 'page' : undefined} onClick={action}>
+            <button title={label} aria-current={area === key ? 'page' : undefined} onClick={action}>
               <i style={{ backgroundColor: color }}>
                 <Icon size={17} />
               </i>
