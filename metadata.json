@@ -1,0 +1,6 @@
+{
+  "name": "अनुभव Humanizer AI",
+  "description": "Free AI Detector with sentence-level analysis, AI Humanizer, and AI Paraphraser powered by server-side Gemini API. No login required.",
+  "requestFramePermissions": [],
+  "majorCapabilities": ["MAJOR_CAPABILITY_SERVER_SIDE_GEMINI_API"]
+}
